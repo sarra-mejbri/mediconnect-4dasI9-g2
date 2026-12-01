@@ -25,12 +25,53 @@ spring:
         #   predicates:
         #     - Path=/api/medications/**,/api/pharmacies/**,/api/reservations/**
 
+        - id: ms2-analyses
+          uri: lb://ms2-analyses
+          predicates:
+            - Path=/api/labs/**,/api/lab-requests/**,/api/analyses/**
+
+        # MS5 - Documentation Swagger
+        - id: ms5-docs
+          uri: lb://ms5-gardes
+          predicates:
+            - Path=/ms5-gardes/v3/api-docs
+          filters:
+            - StripPrefix=1
+
+        # MS4 - Documentation Swagger
+        - id: ms4-docs
+          uri: lb://ms4-traitements
+          predicates:
+            - Path=/ms4-traitements/v3/api-docs
+          filters:
+            - StripPrefix=1
+
+        # MS2 - Documentation Swagger
+        - id: ms2-docs
+          uri: lb://ms2-analyses
+          predicates:
+            - Path=/ms2-analyses/v3/api-docs
+          filters:
+            - StripPrefix=1
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    urls:
+      - name: MS4 Traitements
+        url: /ms4-traitements/v3/api-docs
+      - name: MS2 Analyses
+        url: /ms2-analyses/v3/api-docs
+      - name: MS5 Gardes
+        url: /ms5-gardes/v3/api-docs
+
 eureka:
   client:
     service-url:
       defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
   instance:
     prefer-ip-address: true
+    instance-id: gateway:8080
 
 management:
   endpoints:
