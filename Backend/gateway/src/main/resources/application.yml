@@ -1,0 +1,73 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: gateway
+  cloud:
+    gateway:
+      routes:
+        # ---- Routes métier (le client appelle les mêmes chemins que le contrat d'API) ----
+        - id: ms4-traitements
+          uri: lb://ms4-traitements
+          predicates:
+            - Path=/api/treatments/**,/api/prescriptions/**,/api/intakes/**,/api/reminders/**
+
+        - id: ms2-analyses
+          uri: lb://ms2-analyses
+          predicates:
+            - Path=/api/labs/**,/api/lab-requests/**,/api/analyses/**
+
+        # ---- Routes de documentation (Swagger unifié) ----
+        # /ms4-traitements/v3/api-docs  ->  /v3/api-docs chez MS4
+        - id: ms4-docs
+          uri: lb://ms4-traitements
+          predicates:
+            - Path=/ms4-traitements/v3/api-docs
+          filters:
+            - StripPrefix=1
+
+        - id: ms2-docs
+          uri: lb://ms2-analyses
+          predicates:
+            - Path=/ms2-analyses/v3/api-docs
+          filters:
+            - StripPrefix=1
+
+        # Chaque membre ajoute sa route métier + sa route docs sur le même modèle :
+        # - id: ms1-medicaments
+        #   uri: lb://ms1-medicaments
+        #   predicates:
+        #     - Path=/api/medications/**,/api/pharmacies/**,/api/reservations/**
+
+# ---- Portail Swagger unifié : http://localhost:8080/swagger-ui.html ----
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    urls:
+      - name: MS4 Traitements
+        url: /ms4-traitements/v3/api-docs
+      - name: MS2 Analyses
+        url: /ms2-analyses/v3/api-docs
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+    register-with-eureka: true
+    fetch-registry: true
+  instance:
+    prefer-ip-address: true
+    instance-id: gateway:8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
+
+# ---- Observer le routage et l'instance choisie (cours, slides 27 et 50) ----
+logging:
+  level:
+    org.springframework.cloud.gateway: DEBUG
+    reactor.netty.http.client: DEBUG
