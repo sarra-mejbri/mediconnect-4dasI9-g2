@@ -7,17 +7,30 @@ spring:
   cloud:
     gateway:
       routes:
-        # ---- Routes métier (le client appelle les mêmes chemins que le contrat d'API) ----
+        # MS4 - Traitements et rappels
         - id: ms4-traitements
           uri: lb://ms4-traitements
           predicates:
             - Path=/api/treatments/**,/api/prescriptions/**,/api/intakes/**,/api/reminders/**
+
+        # MS5 - Gardes et urgences
+        - id: ms5-gardes
+          uri: lb://ms5-gardes
+          predicates:
+            - Path=/api/on-call/**,/api/zones/**,/api/emergency-services/**
+
+        # Chaque membre ajoute sa route ici, sur le même modèle :
+        # - id: ms1-medicaments
+        #   uri: lb://ms1-medicaments
+        #   predicates:
+        #     - Path=/api/medications/**,/api/pharmacies/**,/api/reservations/**
 
         - id: ms2-analyses
           uri: lb://ms2-analyses
           predicates:
             - Path=/api/labs/**,/api/lab-requests/**,/api/analyses/**
 
+<<<<<<< HEAD
         - id: ms1-medicaments
           uri: lb://ms1-medicaments
           predicates:
@@ -25,6 +38,17 @@ spring:
 
         # ---- Routes de documentation (Swagger unifié) ----
         # /ms4-traitements/v3/api-docs  ->  /v3/api-docs chez MS4
+=======
+        # MS5 - Documentation Swagger
+        - id: ms5-docs
+          uri: lb://ms5-gardes
+          predicates:
+            - Path=/ms5-gardes/v3/api-docs
+          filters:
+            - StripPrefix=1
+
+        # MS4 - Documentation Swagger
+>>>>>>> main
         - id: ms4-docs
           uri: lb://ms4-traitements
           predicates:
@@ -32,6 +56,7 @@ spring:
           filters:
             - StripPrefix=1
 
+        # MS2 - Documentation Swagger
         - id: ms2-docs
           uri: lb://ms2-analyses
           predicates:
@@ -39,6 +64,7 @@ spring:
           filters:
             - StripPrefix=1
 
+<<<<<<< HEAD
         # Chaque membre ajoute sa route métier + sa route docs sur le même modèle :
         - id: ms1-docs
           uri: lb://ms1-medicaments
@@ -49,6 +75,8 @@ spring:
         
 
 # ---- Portail Swagger unifié : http://localhost:8080/swagger-ui.html ----
+=======
+>>>>>>> main
 springdoc:
   swagger-ui:
     path: /swagger-ui.html
@@ -57,15 +85,18 @@ springdoc:
         url: /ms4-traitements/v3/api-docs
       - name: MS2 Analyses
         url: /ms2-analyses/v3/api-docs
+<<<<<<< HEAD
       - name: MS1 Médicaments
         url: /ms1-medicaments/v3/api-docs
+=======
+      - name: MS5 Gardes
+        url: /ms5-gardes/v3/api-docs
+>>>>>>> main
 
 eureka:
   client:
     service-url:
       defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
-    register-with-eureka: true
-    fetch-registry: true
   instance:
     prefer-ip-address: true
     instance-id: gateway:8080
@@ -75,9 +106,3 @@ management:
     web:
       exposure:
         include: health,info,gateway
-
-# ---- Observer le routage et l'instance choisie (cours, slides 27 et 50) ----
-logging:
-  level:
-    org.springframework.cloud.gateway: DEBUG
-    reactor.netty.http.client: DEBUG
