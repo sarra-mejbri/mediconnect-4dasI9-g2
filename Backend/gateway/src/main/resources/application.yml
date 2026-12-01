@@ -18,6 +18,11 @@ spring:
           predicates:
             - Path=/api/labs/**,/api/lab-requests/**,/api/analyses/**
 
+        - id: ms6-hospitalisation
+          uri: lb://ms6-hospitalisation
+          predicates:
+            - Path=/api/admissions/**,/api/rooms/**
+
         # ---- Routes de documentation (Swagger unifié) ----
         # /ms4-traitements/v3/api-docs  ->  /v3/api-docs chez MS4
         - id: ms4-docs
@@ -31,6 +36,13 @@ spring:
           uri: lb://ms2-analyses
           predicates:
             - Path=/ms2-analyses/v3/api-docs
+          filters:
+            - StripPrefix=1
+
+        - id: ms6-docs
+          uri: lb://ms6-hospitalisation
+          predicates:
+            - Path=/ms6-hospitalisation/v3/api-docs
           filters:
             - StripPrefix=1
 
@@ -49,6 +61,8 @@ springdoc:
         url: /ms4-traitements/v3/api-docs
       - name: MS2 Analyses
         url: /ms2-analyses/v3/api-docs
+      - name: MS6 Hospitalisation
+        url: /ms6-hospitalisation/v3/api-docs
 
 eureka:
   client:
