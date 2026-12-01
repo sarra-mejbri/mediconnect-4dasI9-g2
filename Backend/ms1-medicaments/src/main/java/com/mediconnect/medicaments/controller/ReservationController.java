@@ -13,7 +13,7 @@ import java.util.List;
 @Tag(name = "4. Gestion des Réservations")
 @RestController
 @AllArgsConstructor
-@RequestMapping("/reservation")
+@RequestMapping("/api/reservations")
 public class ReservationController {
 
     IReservationService reservationService;

@@ -12,7 +12,7 @@ import java.util.List;
 @Tag(name = "1. Gestion des Pharmacies")
 @RestController
 @AllArgsConstructor
-@RequestMapping("/pharmacie")
+@RequestMapping("/api/pharmacies")
 public class PharmacieController {
 
     IPharmacieService pharmacieService;

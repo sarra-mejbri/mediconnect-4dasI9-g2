@@ -12,7 +12,7 @@ import java.util.List;
 @Tag(name = "3. Gestion des Stocks")
 @RestController
 @AllArgsConstructor
-@RequestMapping("/stock")
+@RequestMapping("/api/stocks")
 public class StockController {
 
     IStockService stockService;

@@ -80,52 +80,70 @@ Conformément au **Chapitre 11** du cours, les repositories utilisent les mots-c
 
 ## 4. Endpoints REST du CRUD
 
-### Pharmacies (`/pharmacie`)
-* `POST /pharmacie/add` : Ajouter une pharmacie
-* `PUT /pharmacie/update` : Mettre à jour une pharmacie
-* `GET /pharmacie/get/{id}` : Récupérer une pharmacie par son ID
-* `GET /pharmacie/all` : Récupérer toutes les pharmacies
-* `DELETE /pharmacie/delete/{id}` : Supprimer une pharmacie
-* `GET /pharmacie/by-ville/{ville}` : Recherche par ville (Keyword)
+Les endpoints sont exposés sur le port `8085` et accessibles via l'API Gateway sur le port `8080` :
 
-### Médicaments (`/medicament`)
-* `POST /medicament/add` : Ajouter un médicament
-* `PUT /medicament/update` : Mettre à jour un médicament
-* `GET /medicament/get/{id}` : Récupérer un médicament par son ID
-* `GET /medicament/all` : Récupérer tous les médicaments
-* `DELETE /medicament/delete/{id}` : Supprimer un médicament
-* `GET /medicament/search/{nom}` : Recherche par nom contenant (Keyword)
-* `GET /medicament/forme/{forme}` : Filtrer par forme (Keyword)
+### Pharmacies (`/api/pharmacies`)
+* `POST /api/pharmacies/add` : Ajouter une pharmacie
+* `PUT /api/pharmacies/update` : Mettre à jour une pharmacie
+* `GET /api/pharmacies/get/{id}` : Récupérer une pharmacie par son ID
+* `GET /api/pharmacies/all` : Récupérer toutes les pharmacies
+* `DELETE /api/pharmacies/delete/{id}` : Supprimer une pharmacie
+* `GET /api/pharmacies/by-ville/{ville}` : Recherche par ville (Keyword)
 
-### Stocks (`/stock`)
-* `POST /stock/add` : Ajouter un stock
-* `POST /stock/affecter/{idPharmacie}/{idMedicament}` : Affecter un stock à une pharmacie et un médicament
-* `PUT /stock/update` : Mettre à jour un stock
-* `GET /stock/get/{id}` : Récupérer un stock
-* `GET /stock/all` : Récupérer tous les stocks
-* `DELETE /stock/delete/{id}` : Supprimer un stock
-* `GET /stock/faibles/{seuil}` : Récupérer les stocks sous le seuil d'alerte (Keyword)
-* `GET /stock/pharmacie/{idPharmacie}` : Récupérer les stocks d'une pharmacie (Keyword)
+### Médicaments (`/api/medications`)
+* `POST /api/medications/add` : Ajouter un médicament
+* `PUT /api/medications/update` : Mettre à jour un médicament
+* `GET /api/medications/get/{id}` : Récupérer un médicament par son ID
+* `GET /api/medications/all` : Récupérer tous les médicaments
+* `DELETE /api/medications/delete/{id}` : Supprimer un médicament
+* `GET /api/medications/search/{nom}` : Recherche par nom contenant (Keyword)
+* `GET /api/medications/forme/{forme}` : Filtrer par forme (Keyword)
 
-### Réservations (`/reservation`)
-* `POST /reservation/add/{idStock}` : Créer une réservation (vérifie et décrémente automatiquement le stock)
-* `PUT /reservation/update` : Mettre à jour une réservation
-* `GET /reservation/get/{id}` : Récupérer une réservation
-* `GET /reservation/all` : Récupérer toutes les réservations
-* `DELETE /reservation/delete/{id}` : Supprimer une réservation (restitue le stock si active)
-* `PUT /reservation/changer-statut/{id}/{statut}` : Changer le statut (si `ANNULEE`, le stock est restitué)
-* `GET /reservation/patient/{patientId}` : Réservations d'un patient (Keyword)
-* `GET /reservation/statut/{statut}` : Réservations par statut (Keyword)
+### Stocks (`/api/stocks`)
+* `POST /api/stocks/add` : Ajouter un stock
+* `POST /api/stocks/affecter/{idPharmacie}/{idMedicament}` : Affecter un stock à une pharmacie et un médicament
+* `PUT /api/stocks/update` : Mettre à jour un stock
+* `GET /api/stocks/get/{id}` : Récupérer un stock
+* `GET /api/stocks/all` : Récupérer tous les stocks
+* `DELETE /api/stocks/delete/{id}` : Supprimer un stock
+* `GET /api/stocks/faibles/{seuil}` : Récupérer les stocks sous le seuil d'alerte (Keyword)
+* `GET /api/stocks/pharmacie/{idPharmacie}` : Récupérer les stocks d'une pharmacie (Keyword)
+
+### Réservations (`/api/reservations`)
+* `POST /api/reservations/add/{idStock}` : Créer une réservation (vérifie et décrémente automatiquement le stock)
+* `PUT /api/reservations/update` : Mettre à jour une réservation
+* `GET /api/reservations/get/{id}` : Récupérer une réservation
+* `GET /api/reservations/all` : Récupérer toutes les réservations
+* `DELETE /api/reservations/delete/{id}` : Supprimer une réservation (restitue le stock si active)
+* `PUT /api/reservations/changer-statut/{id}/{statut}` : Changer le statut (si `ANNULEE`, le stock est restitué)
+* `GET /api/reservations/patient/{patientId}` : Réservations d'un patient (Keyword)
+* `GET /api/reservations/statut/{statut}` : Réservations par statut (Keyword)
 
 ---
 
-## 5. Configuration (`application.properties`)
+## 5. Configuration & Infrastructure (Séance 5)
 
-```properties
-server.port=8081
-spring.datasource.url=jdbc:mysql://localhost:3306/mediconnect_ms1?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-spring.datasource.username=root
-spring.datasource.password=
-spring.jpa.hibernate.ddl-auto=update
-spring.jpa.show-sql=true
-```
+* **`application.properties` (MS1)** :
+  ```properties
+  spring.application.name=ms1-medicaments
+  server.port=8085
+  spring.config.import=optional:configserver:http://localhost:8888
+  ```
+* **Config Server** : `Backend/config-server/src/main/resources/config/ms1-medicaments.properties` (MySQL `mediconnect_ms1`, JPA, Swagger, Actuator)
+* **API Gateway** : Route `ms1-medicaments` (`lb://ms1-medicaments`) + Swagger unifié sur `http://localhost:8080/swagger-ui.html`
+
+### Ordre de démarrage
+1. MySQL (XAMPP)
+2. `EurekaServerApplication` (`8761`)
+3. `ConfigServerApplication` (`8888`)
+4. `Ms1MedicamentsApplication` (`8085`)
+5. `GatewayApplication` (`8080`)
+
+### Vérifications validées
+| Vérification | URL | Résultat observé |
+|---|---|---|
+| Service enregistré (Eureka) | `http://localhost:8761` | `MS1-MEDICAMENTS` en statut **UP** (`ms1-medicaments:8085`) |
+| Config servie (Config Server) | `http://localhost:8888/ms1-medicaments/default` | JSON retournant `ms1-medicaments.properties` + `application.properties` |
+| Config lue par MS1 | `http://localhost:8085/actuator/info` | `"source": "config-server"` |
+| Santé + base MySQL | `http://localhost:8085/actuator/health` | `"status": "UP"`, composant `db` (`MySQL`) en `UP` |
+| Routage Gateway & Swagger | `http://localhost:8080/api/medications/all` / `http://localhost:8080/swagger-ui.html` | Données JSON routées via le port `8080` et définition `MS1 Médicaments` visible |

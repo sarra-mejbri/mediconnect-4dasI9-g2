@@ -18,6 +18,11 @@ spring:
           predicates:
             - Path=/api/labs/**,/api/lab-requests/**,/api/analyses/**
 
+        - id: ms1-medicaments
+          uri: lb://ms1-medicaments
+          predicates:
+            - Path=/api/medications/**,/api/pharmacies/**,/api/reservations/**,/api/stocks/**
+
         # ---- Routes de documentation (Swagger unifié) ----
         # /ms4-traitements/v3/api-docs  ->  /v3/api-docs chez MS4
         - id: ms4-docs
@@ -35,10 +40,13 @@ spring:
             - StripPrefix=1
 
         # Chaque membre ajoute sa route métier + sa route docs sur le même modèle :
-        # - id: ms1-medicaments
-        #   uri: lb://ms1-medicaments
-        #   predicates:
-        #     - Path=/api/medications/**,/api/pharmacies/**,/api/reservations/**
+        - id: ms1-docs
+          uri: lb://ms1-medicaments
+          predicates:
+            - Path=/ms1-medicaments/v3/api-docs
+          filters:
+            - StripPrefix=1
+        
 
 # ---- Portail Swagger unifié : http://localhost:8080/swagger-ui.html ----
 springdoc:
@@ -49,6 +57,8 @@ springdoc:
         url: /ms4-traitements/v3/api-docs
       - name: MS2 Analyses
         url: /ms2-analyses/v3/api-docs
+      - name: MS1 Médicaments
+        url: /ms1-medicaments/v3/api-docs
 
 eureka:
   client:
