@@ -7,27 +7,114 @@ spring:
   cloud:
     gateway:
       routes:
-        # MS4 - Traitements et rappels
+        # ---- Routes métier ----
+        - id: ms1-medicaments
+          uri: lb://ms1-medicaments
+          predicates:
+            - Path=/api/medications/**,/api/pharmacies/**,/api/reservations/**,/api/stocks/**
+
+        - id: ms2-analyses
+          uri: lb://ms2-analyses
+          predicates:
+            - Path=/api/labs/**,/api/lab-requests/**,/api/analyses/**
+
+        - id: ms3-rendez-vous
+          uri: lb://ms3-rendez-vous
+          predicates:
+            - Path=/api/appointments/**,/api/doctors/**,/api/slots/**
+
         - id: ms4-traitements
           uri: lb://ms4-traitements
           predicates:
             - Path=/api/treatments/**,/api/prescriptions/**,/api/intakes/**,/api/reminders/**
 
-        # Chaque membre ajoute sa route ici, sur le même modèle :
-        # - id: ms1-medicaments
-        #   uri: lb://ms1-medicaments
-        #   predicates:
-        #     - Path=/api/medications/**,/api/pharmacies/**,/api/reservations/**
+        - id: ms5-gardes
+          uri: lb://ms5-gardes
+          predicates:
+            - Path=/api/on-call/**,/api/zones/**,/api/emergency-services/**
+
+        - id: ms6-hospitalisation
+          uri: lb://ms6-hospitalisation
+          predicates:
+            - Path=/api/admissions/**,/api/rooms/**
+
+        # ---- Routes de documentation (Swagger unifié) ----
+        - id: ms1-docs
+          uri: lb://ms1-medicaments
+          predicates:
+            - Path=/ms1-medicaments/v3/api-docs
+          filters:
+            - StripPrefix=1
+
+        - id: ms2-docs
+          uri: lb://ms2-analyses
+          predicates:
+            - Path=/ms2-analyses/v3/api-docs
+          filters:
+            - StripPrefix=1
+
+        - id: ms3-docs
+          uri: lb://ms3-rendez-vous
+          predicates:
+            - Path=/ms3-rendez-vous/v3/api-docs
+          filters:
+            - StripPrefix=1
+
+        - id: ms4-docs
+          uri: lb://ms4-traitements
+          predicates:
+            - Path=/ms4-traitements/v3/api-docs
+          filters:
+            - StripPrefix=1
+
+        - id: ms5-docs
+          uri: lb://ms5-gardes
+          predicates:
+            - Path=/ms5-gardes/v3/api-docs
+          filters:
+            - StripPrefix=1
+
+        - id: ms6-docs
+          uri: lb://ms6-hospitalisation
+          predicates:
+            - Path=/ms6-hospitalisation/v3/api-docs
+          filters:
+            - StripPrefix=1
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    urls:
+      - name: MS1 Médicaments
+        url: /ms1-medicaments/v3/api-docs
+      - name: MS2 Analyses
+        url: /ms2-analyses/v3/api-docs
+      - name: MS3 Rendez-vous
+        url: /ms3-rendez-vous/v3/api-docs
+      - name: MS4 Traitements
+        url: /ms4-traitements/v3/api-docs
+      - name: MS5 Gardes
+        url: /ms5-gardes/v3/api-docs
+      - name: MS6 Hospitalisation
+        url: /ms6-hospitalisation/v3/api-docs
 
 eureka:
   client:
     service-url:
       defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+    register-with-eureka: true
+    fetch-registry: true
   instance:
     prefer-ip-address: true
+    instance-id: gateway:8080
 
 management:
   endpoints:
     web:
       exposure:
         include: health,info,gateway
+
+logging:
+  level:
+    org.springframework.cloud.gateway: DEBUG
+    reactor.netty.http.client: DEBUG
