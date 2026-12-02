@@ -18,6 +18,11 @@ spring:
           predicates:
             - Path=/api/labs/**,/api/lab-requests/**,/api/analyses/**
 
+        - id: ms3-rendez-vous
+          uri: lb://ms3-rendez-vous
+          predicates:
+            - Path=/api/appointments/**,/api/doctors/**,/api/slots/**
+
         - id: ms4-traitements
           uri: lb://ms4-traitements
           predicates:
@@ -27,6 +32,11 @@ spring:
           uri: lb://ms5-gardes
           predicates:
             - Path=/api/on-call/**,/api/zones/**,/api/emergency-services/**
+
+        - id: ms6-hospitalisation
+          uri: lb://ms6-hospitalisation
+          predicates:
+            - Path=/api/admissions/**,/api/rooms/**
 
         # ---- Routes de documentation (Swagger unifié) ----
         - id: ms1-docs
@@ -40,6 +50,13 @@ spring:
           uri: lb://ms2-analyses
           predicates:
             - Path=/ms2-analyses/v3/api-docs
+          filters:
+            - StripPrefix=1
+
+        - id: ms3-docs
+          uri: lb://ms3-rendez-vous
+          predicates:
+            - Path=/ms3-rendez-vous/v3/api-docs
           filters:
             - StripPrefix=1
 
@@ -57,6 +74,13 @@ spring:
           filters:
             - StripPrefix=1
 
+        - id: ms6-docs
+          uri: lb://ms6-hospitalisation
+          predicates:
+            - Path=/ms6-hospitalisation/v3/api-docs
+          filters:
+            - StripPrefix=1
+
 springdoc:
   swagger-ui:
     path: /swagger-ui.html
@@ -65,10 +89,14 @@ springdoc:
         url: /ms1-medicaments/v3/api-docs
       - name: MS2 Analyses
         url: /ms2-analyses/v3/api-docs
+      - name: MS3 Rendez-vous
+        url: /ms3-rendez-vous/v3/api-docs
       - name: MS4 Traitements
         url: /ms4-traitements/v3/api-docs
       - name: MS5 Gardes
         url: /ms5-gardes/v3/api-docs
+      - name: MS6 Hospitalisation
+        url: /ms6-hospitalisation/v3/api-docs
 
 eureka:
   client:
