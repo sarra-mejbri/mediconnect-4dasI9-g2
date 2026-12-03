@@ -7,8 +7,6 @@ import org.example.rendezvous_mediconnect.domain.Medecin;
 import org.example.rendezvous_mediconnect.repository.CreneauRepository;
 import org.example.rendezvous_mediconnect.repository.MedecinRepository;
 import org.example.rendezvous_mediconnect.repository.RendezVousRepository;
-import org.example.rendezvous_mediconnect.security.CurrentUser;
-import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,18 +41,18 @@ public class CreneauService {
     }
 
     @Transactional
-    public CreneauResponse create(Long medecinId, CreneauRequest request, Authentication authentication) {
+    public CreneauResponse create(Long medecinId, CreneauRequest request) {
         validateDates(request.debut(), request.fin());
-        Medecin medecin = lockDoctorAndAuthorize(medecinId, authentication);
+        Medecin medecin = lockDoctor(medecinId);
         ensureNoSlotOverlap(medecinId, request.debut(), request.fin(), null);
         return toResponse(creneauRepository.save(new Creneau(request.debut(), request.fin(), medecin)));
     }
 
     @Transactional
-    public CreneauResponse update(Long id, CreneauRequest request, Authentication authentication) {
+    public CreneauResponse update(Long id, CreneauRequest request) {
         validateDates(request.debut(), request.fin());
         Creneau initial = requireCreneau(id);
-        lockDoctorAndAuthorize(initial.getMedecin().getId(), authentication);
+        lockDoctor(initial.getMedecin().getId());
         Creneau creneau = creneauRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new NotFoundException("Créneau introuvable : " + id));
         if (!creneau.isDisponible() || rendezVousRepository.existsByCreneauId(id)) {
@@ -66,9 +64,9 @@ public class CreneauService {
     }
 
     @Transactional
-    public void delete(Long id, Authentication authentication) {
+    public void delete(Long id) {
         Creneau initial = requireCreneau(id);
-        lockDoctorAndAuthorize(initial.getMedecin().getId(), authentication);
+        lockDoctor(initial.getMedecin().getId());
         Creneau creneau = creneauRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new NotFoundException("Créneau introuvable : " + id));
         if (!creneau.isDisponible() || rendezVousRepository.existsByCreneauId(id)) {
@@ -82,15 +80,9 @@ public class CreneauService {
                 .orElseThrow(() -> new NotFoundException("Créneau introuvable : " + id));
     }
 
-    public Medecin lockDoctorAndAuthorize(Long medecinId, Authentication authentication) {
-        CurrentUser.requireRole(authentication, "DOCTOR", "ADMIN");
-        Medecin medecin = medecinRepository.findByIdForUpdate(medecinId)
+    private Medecin lockDoctor(Long medecinId) {
+        return medecinRepository.findByIdForUpdate(medecinId)
                 .orElseThrow(() -> new NotFoundException("Médecin introuvable : " + medecinId));
-        if (CurrentUser.hasRole(authentication, "DOCTOR")
-                && !medecin.getUserId().equals(CurrentUser.userId(authentication))) {
-            throw new org.springframework.security.access.AccessDeniedException("Ce créneau appartient à un autre médecin.");
-        }
-        return medecin;
     }
 
     private void validateDates(LocalDateTime debut, LocalDateTime fin) {

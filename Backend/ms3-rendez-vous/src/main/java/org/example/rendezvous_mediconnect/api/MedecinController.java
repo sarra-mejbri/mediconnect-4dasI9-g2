@@ -1,6 +1,5 @@
 package org.example.rendezvous_mediconnect.api;
 
-import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import org.example.rendezvous_mediconnect.api.dto.CreneauRequest;
 import org.example.rendezvous_mediconnect.api.dto.CreneauResponse;
@@ -10,7 +9,6 @@ import org.example.rendezvous_mediconnect.service.CreneauService;
 import org.example.rendezvous_mediconnect.service.MedecinService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -25,7 +23,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/doctors")
-@SecurityRequirement(name = "bearerAuth")
 public class MedecinController {
     private final MedecinService medecinService;
     private final CreneauService creneauService;
@@ -47,20 +44,18 @@ public class MedecinController {
     }
 
     @PostMapping
-    public ResponseEntity<MedecinResponse> create(@Valid @RequestBody MedecinRequest request,
-                                                  Authentication authentication) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(medecinService.create(request, authentication));
+    public ResponseEntity<MedecinResponse> create(@Valid @RequestBody MedecinRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(medecinService.create(request));
     }
 
     @PutMapping("/{id}")
-    public MedecinResponse update(@PathVariable Long id, @Valid @RequestBody MedecinRequest request,
-                                  Authentication authentication) {
-        return medecinService.update(id, request, authentication);
+    public MedecinResponse update(@PathVariable Long id, @Valid @RequestBody MedecinRequest request) {
+        return medecinService.update(id, request);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id, Authentication authentication) {
-        medecinService.delete(id, authentication);
+    public ResponseEntity<Void> delete(@PathVariable Long id) {
+        medecinService.delete(id);
         return ResponseEntity.noContent().build();
     }
 
@@ -71,8 +66,7 @@ public class MedecinController {
 
     @PostMapping("/{id}/slots")
     public ResponseEntity<CreneauResponse> createSlot(@PathVariable Long id,
-                                                       @Valid @RequestBody CreneauRequest request,
-                                                       Authentication authentication) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(creneauService.create(id, request, authentication));
+                                                       @Valid @RequestBody CreneauRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(creneauService.create(id, request));
     }
 }

@@ -11,11 +11,8 @@ import org.example.rendezvous_mediconnect.domain.StatutRendezVous;
 import org.example.rendezvous_mediconnect.repository.CreneauRepository;
 import org.example.rendezvous_mediconnect.repository.MedecinRepository;
 import org.example.rendezvous_mediconnect.repository.RendezVousRepository;
-import org.example.rendezvous_mediconnect.security.CurrentUser;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,10 +37,9 @@ public class RendezVousService {
     }
 
     @Transactional
-    public RendezVousResponse reserve(ReservationRequest request, Authentication authentication) {
+    public RendezVousResponse reserve(ReservationRequest request) {
         log.debug("Demande de réservation reçue pour le créneau {}", request.creneauId());
-        CurrentUser.requireRole(authentication, "PATIENT");
-        String patientId = CurrentUser.userId(authentication);
+        String patientId = request.patientId().trim();
         Creneau initial = creneauRepository.findById(request.creneauId())
                 .orElseThrow(() -> new NotFoundException("Créneau introuvable : " + request.creneauId()));
 
@@ -72,33 +68,19 @@ public class RendezVousService {
     }
 
     @Transactional(readOnly = true)
-    public List<RendezVousResponse> findAllForCurrentUser(Authentication authentication) {
-        String userId = CurrentUser.userId(authentication);
-        if (CurrentUser.hasRole(authentication, "ADMIN")) {
-            return rendezVousRepository.findAll().stream().map(RendezVousService::toResponse).toList();
-        }
-        if (CurrentUser.hasRole(authentication, "DOCTOR")) {
-            return rendezVousRepository.findByCreneauMedecinUserIdOrderByCreeLeDesc(userId)
-                    .stream().map(RendezVousService::toResponse).toList();
-        }
-        if (CurrentUser.hasRole(authentication, "PATIENT")) {
-            return rendezVousRepository.findByPatientIdOrderByCreeLeDesc(userId)
-                    .stream().map(RendezVousService::toResponse).toList();
-        }
-        throw new AccessDeniedException("Rôle Patient, Médecin ou Admin requis.");
+    public List<RendezVousResponse> findAll() {
+        return rendezVousRepository.findAll().stream().map(RendezVousService::toResponse).toList();
     }
 
     @Transactional(readOnly = true)
-    public RendezVousResponse findById(Long id, Authentication authentication) {
+    public RendezVousResponse findById(Long id) {
         RendezVous rendezVous = requireRendezVous(id);
-        ensureCanAccess(rendezVous, authentication);
         return toResponse(rendezVous);
     }
 
     @Transactional
-    public RendezVousResponse update(Long id, RendezVousUpdateRequest request, Authentication authentication) {
+    public RendezVousResponse update(Long id, RendezVousUpdateRequest request) {
         RendezVous rendezVous = requireRendezVous(id);
-        ensureCanAccess(rendezVous, authentication);
         if (rendezVous.getStatut() == StatutRendezVous.ANNULE || rendezVous.getStatut() == StatutRendezVous.HONORE) {
             throw new BusinessRuleException("Un rendez-vous annulé ou honoré ne peut plus être modifié.");
         }
@@ -107,9 +89,8 @@ public class RendezVousService {
     }
 
     @Transactional
-    public RendezVousResponse changeStatus(Long id, StatutRequest request, Authentication authentication) {
+    public RendezVousResponse changeStatus(Long id, StatutRequest request) {
         RendezVous initial = requireRendezVous(id);
-        requireDoctorOrAdminFor(initial, authentication);
         if (request.statut() == StatutRendezVous.ANNULE) {
             throw new BusinessRuleException("Utilisez PATCH /api/appointments/{id}/cancel pour annuler.");
         }
@@ -118,7 +99,6 @@ public class RendezVousService {
                 .orElseThrow(() -> new NotFoundException("Médecin introuvable."));
         RendezVous rendezVous = rendezVousRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new NotFoundException("Rendez-vous introuvable : " + id));
-        requireDoctorOrAdminFor(rendezVous, authentication);
         StatutRendezVous current = rendezVous.getStatut();
         if (current == StatutRendezVous.ANNULE || current == StatutRendezVous.HONORE) {
             throw new BusinessRuleException("Un rendez-vous annulé ou honoré ne peut plus changer de statut.");
@@ -134,16 +114,15 @@ public class RendezVousService {
                 throw new BusinessRuleException("Un rendez-vous ne peut être honoré qu'après son heure de fin.");
             }
         }
-        if (request.statut() == StatutRendezVous.RESERVE
-                && (current != StatutRendezVous.CONFIRME || !CurrentUser.hasRole(authentication, "ADMIN"))) {
-            throw new AccessDeniedException("Seul un Admin peut remettre un rendez-vous confirmé au statut RESERVE.");
+        if (request.statut() == StatutRendezVous.RESERVE && current != StatutRendezVous.CONFIRME) {
+            throw new BusinessRuleException("Seul un rendez-vous confirme peut revenir au statut RESERVE.");
         }
         rendezVous.setStatut(request.statut());
         return toResponse(rendezVous);
     }
 
     @Transactional
-    public RendezVousResponse cancel(Long id, Authentication authentication) {
+    public RendezVousResponse cancel(Long id) {
         RendezVous initial = requireRendezVous(id);
         medecinRepository.findByIdForUpdate(initial.getCreneau().getMedecin().getId())
                 .orElseThrow(() -> new NotFoundException("Médecin introuvable."));
@@ -151,7 +130,6 @@ public class RendezVousService {
                 .orElseThrow(() -> new NotFoundException("Créneau introuvable."));
         RendezVous rendezVous = rendezVousRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new NotFoundException("Rendez-vous introuvable : " + id));
-        ensureCanAccess(rendezVous, authentication);
         if (rendezVous.getStatut() == StatutRendezVous.ANNULE) return toResponse(rendezVous);
         if (rendezVous.getStatut() == StatutRendezVous.HONORE) {
             throw new BusinessRuleException("Un rendez-vous honoré ne peut pas être annulé.");
@@ -159,24 +137,6 @@ public class RendezVousService {
         rendezVous.setStatut(StatutRendezVous.ANNULE);
         creneau.setDisponible(true);
         return toResponse(rendezVous);
-    }
-
-    private void ensureCanAccess(RendezVous rendezVous, Authentication authentication) {
-        if (CurrentUser.hasRole(authentication, "ADMIN")) return;
-        String userId = CurrentUser.userId(authentication);
-        if (CurrentUser.hasRole(authentication, "PATIENT") && rendezVous.getPatientId().equals(userId)) return;
-        if (CurrentUser.hasRole(authentication, "DOCTOR")
-                && rendezVous.getCreneau().getMedecin().getUserId().equals(userId)) return;
-        throw new AccessDeniedException("Ce rendez-vous ne vous appartient pas.");
-    }
-
-    private void requireDoctorOrAdminFor(RendezVous rendezVous, Authentication authentication) {
-        if (!CurrentUser.hasRole(authentication, "ADMIN")) {
-            if (!CurrentUser.hasRole(authentication, "DOCTOR")
-                    || !rendezVous.getCreneau().getMedecin().getUserId().equals(CurrentUser.userId(authentication))) {
-                throw new AccessDeniedException("Seul le médecin concerné ou un Admin peut modifier le statut.");
-            }
-        }
     }
 
     private RendezVous requireRendezVous(Long id) {

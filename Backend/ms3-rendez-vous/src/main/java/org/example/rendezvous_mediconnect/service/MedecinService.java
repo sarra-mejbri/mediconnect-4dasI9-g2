@@ -5,8 +5,6 @@ import org.example.rendezvous_mediconnect.api.dto.MedecinResponse;
 import org.example.rendezvous_mediconnect.domain.Medecin;
 import org.example.rendezvous_mediconnect.repository.CreneauRepository;
 import org.example.rendezvous_mediconnect.repository.MedecinRepository;
-import org.example.rendezvous_mediconnect.security.CurrentUser;
-import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,8 +38,7 @@ public class MedecinService {
     }
 
     @Transactional
-    public MedecinResponse create(MedecinRequest request, Authentication authentication) {
-        CurrentUser.requireRole(authentication, "ADMIN");
+    public MedecinResponse create(MedecinRequest request) {
         if (medecinRepository.existsByUserId(request.userId().trim())) {
             throw new BusinessRuleException("Un médecin avec cet identifiant existe déjà.");
         }
@@ -50,8 +47,7 @@ public class MedecinService {
     }
 
     @Transactional
-    public MedecinResponse update(Long id, MedecinRequest request, Authentication authentication) {
-        CurrentUser.requireRole(authentication, "ADMIN");
+    public MedecinResponse update(Long id, MedecinRequest request) {
         Medecin medecin = requireMedecin(id);
         if (medecinRepository.existsByUserIdAndIdNot(request.userId().trim(), id)) {
             throw new BusinessRuleException("Cet identifiant utilisateur est déjà associé à un médecin.");
@@ -61,8 +57,7 @@ public class MedecinService {
     }
 
     @Transactional
-    public void delete(Long id, Authentication authentication) {
-        CurrentUser.requireRole(authentication, "ADMIN");
+    public void delete(Long id) {
         Medecin medecin = requireMedecin(id);
         if (creneauRepository.existsByMedecinId(id)) {
             throw new BusinessRuleException("Supprimez d'abord les créneaux du médecin.");

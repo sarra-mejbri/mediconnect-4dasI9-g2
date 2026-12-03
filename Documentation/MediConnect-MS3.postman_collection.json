@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "3e2db05e-3d98-4d9d-b4b0-3056a2931003",
     "name": "MediConnect MS3 - Rendez-vous médicaux",
-    "description": "Collection CRUD médecins, créneaux et rendez-vous. Renseigner les jetons Keycloak dans les variables de collection avant utilisation. Les identifiants doctorId, slotId et appointmentId sont à remplacer par les identifiants renvoyés par l'API.",
+    "description": "MS3 API collection. No token is required.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -16,14 +16,26 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/doctors?specialite={{specialite}}&ville={{ville}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "doctors"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "doctors"
+              ],
               "query": [
-                {"key": "specialite", "value": "{{specialite}}", "disabled": true},
-                {"key": "ville", "value": "{{ville}}", "disabled": true}
+                {
+                  "key": "specialite",
+                  "value": "{{specialite}}",
+                  "disabled": true
+                },
+                {
+                  "key": "ville",
+                  "value": "{{ville}}",
+                  "disabled": true
+                }
               ]
-            },
-            "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{patientToken}}", "type": "string"}] }
+            }
           }
         },
         {
@@ -31,37 +43,98 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": {"raw": "{{baseUrl}}/api/doctors/{{doctorId}}", "host": ["{{baseUrl}}"], "path": ["api", "doctors", "{{doctorId}}"]},
-            "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{patientToken}}", "type": "string"}] }
+            "url": {
+              "raw": "{{baseUrl}}/api/doctors/{{doctorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "doctors",
+                "{{doctorId}}"
+              ]
+            }
           }
         },
         {
-          "name": "Créer un médecin (Admin)",
+          "name": "Créer un médecin",
           "request": {
             "method": "POST",
-            "header": [{"key": "Content-Type", "value": "application/json"}],
-            "body": {"mode": "raw", "raw": "{\n  \"userId\": \"{{doctorUserId}}\",\n  \"nom\": \"Dr Sami Ben Ali\",\n  \"specialite\": \"Cardiologie\",\n  \"ville\": \"Tunis\"\n}", "options": {"raw": {"language": "json"}}},
-            "url": {"raw": "{{baseUrl}}/api/doctors", "host": ["{{baseUrl}}"], "path": ["api", "doctors"]},
-            "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{adminToken}}", "type": "string"}] }
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{doctorUserId}}\",\n  \"nom\": \"Dr Sami Ben Ali\",\n  \"specialite\": \"Cardiologie\",\n  \"ville\": \"Tunis\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/doctors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "doctors"
+              ]
+            }
           }
         },
         {
-          "name": "Modifier un médecin (Admin)",
+          "name": "Modifier un médecin",
           "request": {
             "method": "PUT",
-            "header": [{"key": "Content-Type", "value": "application/json"}],
-            "body": {"mode": "raw", "raw": "{\n  \"userId\": \"{{doctorUserId}}\",\n  \"nom\": \"Dr Sami Ben Ali\",\n  \"specialite\": \"Cardiologie\",\n  \"ville\": \"Tunis\"\n}", "options": {"raw": {"language": "json"}}},
-            "url": {"raw": "{{baseUrl}}/api/doctors/{{doctorId}}", "host": ["{{baseUrl}}"], "path": ["api", "doctors", "{{doctorId}}"]},
-            "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{adminToken}}", "type": "string"}] }
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{doctorUserId}}\",\n  \"nom\": \"Dr Sami Ben Ali\",\n  \"specialite\": \"Cardiologie\",\n  \"ville\": \"Tunis\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/doctors/{{doctorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "doctors",
+                "{{doctorId}}"
+              ]
+            }
           }
         },
         {
-          "name": "Supprimer un médecin (Admin, sans créneau)",
+          "name": "Supprimer un médecin (sans créneau)",
           "request": {
             "method": "DELETE",
             "header": [],
-            "url": {"raw": "{{baseUrl}}/api/doctors/{{doctorId}}", "host": ["{{baseUrl}}"], "path": ["api", "doctors", "{{doctorId}}"]},
-            "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{adminToken}}", "type": "string"}] }
+            "url": {
+              "raw": "{{baseUrl}}/api/doctors/{{doctorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "doctors",
+                "{{doctorId}}"
+              ]
+            }
           }
         }
       ]
@@ -74,48 +147,153 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": {"raw": "{{baseUrl}}/api/doctors/{{doctorId}}/slots", "host": ["{{baseUrl}}"], "path": ["api", "doctors", "{{doctorId}}", "slots"]},
-            "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{patientToken}}", "type": "string"}] }
+            "url": {
+              "raw": "{{baseUrl}}/api/doctors/{{doctorId}}/slots",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "doctors",
+                "{{doctorId}}",
+                "slots"
+              ]
+            }
           }
         },
         {
-          "name": "Créer un créneau (Médecin propriétaire ou Admin)",
+          "name": "Créer un créneau",
           "request": {
             "method": "POST",
-            "header": [{"key": "Content-Type", "value": "application/json"}],
-            "body": {"mode": "raw", "raw": "{\n  \"debut\": \"{{slotStart}}\",\n  \"fin\": \"{{slotEnd}}\"\n}", "options": {"raw": {"language": "json"}}},
-            "url": {"raw": "{{baseUrl}}/api/doctors/{{doctorId}}/slots", "host": ["{{baseUrl}}"], "path": ["api", "doctors", "{{doctorId}}", "slots"]},
-            "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{adminToken}}", "type": "string"}] }
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"debut\": \"{{slotStart}}\",\n  \"fin\": \"{{slotEnd}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/doctors/{{doctorId}}/slots",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "doctors",
+                "{{doctorId}}",
+                "slots"
+              ]
+            }
           },
-          "event": [{"listen": "prerequest", "script": {"type": "text/javascript", "exec": ["const pad = n => String(n).padStart(2, '0');", "const start = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);", "start.setHours(9, 0, 0, 0);", "const end = new Date(start.getTime() + 30 * 60 * 1000);", "const localDateTime = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;", "pm.variables.set('slotStart', localDateTime(start));", "pm.variables.set('slotEnd', localDateTime(end));"]}}]
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const pad = n => String(n).padStart(2, '0');",
+                  "const start = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);",
+                  "start.setHours(9, 0, 0, 0);",
+                  "const end = new Date(start.getTime() + 30 * 60 * 1000);",
+                  "const localDateTime = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;",
+                  "pm.variables.set('slotStart', localDateTime(start));",
+                  "pm.variables.set('slotEnd', localDateTime(end));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Rechercher un créneau par ID",
           "request": {
             "method": "GET",
             "header": [],
-            "url": {"raw": "{{baseUrl}}/api/slots/{{slotId}}", "host": ["{{baseUrl}}"], "path": ["api", "slots", "{{slotId}}"]},
-            "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{patientToken}}", "type": "string"}] }
+            "url": {
+              "raw": "{{baseUrl}}/api/slots/{{slotId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "slots",
+                "{{slotId}}"
+              ]
+            }
           }
         },
         {
-          "name": "Modifier un créneau libre (Médecin propriétaire ou Admin)",
+          "name": "Modifier un créneau libre",
           "request": {
             "method": "PUT",
-            "header": [{"key": "Content-Type", "value": "application/json"}],
-            "body": {"mode": "raw", "raw": "{\n  \"debut\": \"{{slotStart}}\",\n  \"fin\": \"{{slotEnd}}\"\n}", "options": {"raw": {"language": "json"}}},
-            "url": {"raw": "{{baseUrl}}/api/slots/{{slotId}}", "host": ["{{baseUrl}}"], "path": ["api", "slots", "{{slotId}}"]},
-            "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{adminToken}}", "type": "string"}] }
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"debut\": \"{{slotStart}}\",\n  \"fin\": \"{{slotEnd}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/slots/{{slotId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "slots",
+                "{{slotId}}"
+              ]
+            }
           },
-          "event": [{"listen": "prerequest", "script": {"type": "text/javascript", "exec": ["const pad = n => String(n).padStart(2, '0');", "const start = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);", "start.setHours(10, 0, 0, 0);", "const end = new Date(start.getTime() + 30 * 60 * 1000);", "const localDateTime = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;", "pm.variables.set('slotStart', localDateTime(start));", "pm.variables.set('slotEnd', localDateTime(end));"]}}]
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const pad = n => String(n).padStart(2, '0');",
+                  "const start = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);",
+                  "start.setHours(10, 0, 0, 0);",
+                  "const end = new Date(start.getTime() + 30 * 60 * 1000);",
+                  "const localDateTime = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;",
+                  "pm.variables.set('slotStart', localDateTime(start));",
+                  "pm.variables.set('slotEnd', localDateTime(end));"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "Supprimer un créneau libre (Médecin propriétaire ou Admin)",
+          "name": "Supprimer un créneau libre",
           "request": {
             "method": "DELETE",
             "header": [],
-            "url": {"raw": "{{baseUrl}}/api/slots/{{slotId}}", "host": ["{{baseUrl}}"], "path": ["api", "slots", "{{slotId}}"]},
-            "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{adminToken}}", "type": "string"}] }
+            "url": {
+              "raw": "{{baseUrl}}/api/slots/{{slotId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "slots",
+                "{{slotId}}"
+              ]
+            }
           }
         }
       ]
@@ -124,22 +302,51 @@
       "name": "Rendez-vous",
       "item": [
         {
-          "name": "Réserver un créneau (Patient)",
+          "name": "Réserver un créneau",
           "request": {
             "method": "POST",
-            "header": [{"key": "Content-Type", "value": "application/json"}],
-            "body": {"mode": "raw", "raw": "{\n  \"creneauId\": {{slotId}},\n  \"motif\": \"Consultation de suivi\"\n}", "options": {"raw": {"language": "json"}}},
-            "url": {"raw": "{{baseUrl}}/api/appointments", "host": ["{{baseUrl}}"], "path": ["api", "appointments"]},
-            "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{patientToken}}", "type": "string"}] }
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"patient-demo\",\n  \"creneauId\": {{slotId}},\n  \"motif\": \"Consultation de suivi\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/appointments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "appointments"
+              ]
+            }
           }
         },
         {
-          "name": "Lister mes rendez-vous (Patient)",
+          "name": "Lister les rendez-vous",
           "request": {
             "method": "GET",
             "header": [],
-            "url": {"raw": "{{baseUrl}}/api/appointments", "host": ["{{baseUrl}}"], "path": ["api", "appointments"]},
-            "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{patientToken}}", "type": "string"}] }
+            "url": {
+              "raw": "{{baseUrl}}/api/appointments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "appointments"
+              ]
+            }
           }
         },
         {
@@ -147,63 +354,160 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": {"raw": "{{baseUrl}}/api/appointments/{{appointmentId}}", "host": ["{{baseUrl}}"], "path": ["api", "appointments", "{{appointmentId}}"]},
-            "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{patientToken}}", "type": "string"}] }
+            "url": {
+              "raw": "{{baseUrl}}/api/appointments/{{appointmentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "appointments",
+                "{{appointmentId}}"
+              ]
+            }
           }
         },
         {
-          "name": "Modifier le motif (Patient propriétaire)",
+          "name": "Modifier le motif",
           "request": {
             "method": "PUT",
-            "header": [{"key": "Content-Type", "value": "application/json"}],
-            "body": {"mode": "raw", "raw": "{\n  \"motif\": \"Consultation de suivi - motif mis à jour\"\n}", "options": {"raw": {"language": "json"}}},
-            "url": {"raw": "{{baseUrl}}/api/appointments/{{appointmentId}}", "host": ["{{baseUrl}}"], "path": ["api", "appointments", "{{appointmentId}}"]},
-            "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{patientToken}}", "type": "string"}] }
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"motif\": \"Consultation de suivi - motif mis à jour\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/appointments/{{appointmentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "appointments",
+                "{{appointmentId}}"
+              ]
+            }
           }
         },
         {
-          "name": "Confirmer le rendez-vous (Médecin propriétaire ou Admin)",
+          "name": "Confirmer le rendez-vous",
           "request": {
             "method": "PATCH",
-            "header": [{"key": "Content-Type", "value": "application/json"}],
-            "body": {"mode": "raw", "raw": "{\n  \"statut\": \"CONFIRME\"\n}", "options": {"raw": {"language": "json"}}},
-            "url": {"raw": "{{baseUrl}}/api/appointments/{{appointmentId}}/status", "host": ["{{baseUrl}}"], "path": ["api", "appointments", "{{appointmentId}}", "status"]},
-            "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{doctorToken}}", "type": "string"}] }
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"statut\": \"CONFIRME\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/appointments/{{appointmentId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "appointments",
+                "{{appointmentId}}",
+                "status"
+              ]
+            }
           }
         },
         {
-          "name": "Annuler le rendez-vous (Patient propriétaire)",
+          "name": "Annuler le rendez-vous",
           "request": {
             "method": "PATCH",
             "header": [],
-            "url": {"raw": "{{baseUrl}}/api/appointments/{{appointmentId}}/cancel", "host": ["{{baseUrl}}"], "path": ["api", "appointments", "{{appointmentId}}", "cancel"]},
-            "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{patientToken}}", "type": "string"}] }
+            "url": {
+              "raw": "{{baseUrl}}/api/appointments/{{appointmentId}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "appointments",
+                "{{appointmentId}}",
+                "cancel"
+              ]
+            }
           }
         },
         {
-          "name": "Supprimer (annulation logique, Patient propriétaire)",
+          "name": "Supprimer (annulation logique)",
           "request": {
             "method": "DELETE",
             "header": [],
-            "url": {"raw": "{{baseUrl}}/api/appointments/{{appointmentId}}", "host": ["{{baseUrl}}"], "path": ["api", "appointments", "{{appointmentId}}"]},
-            "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{patientToken}}", "type": "string"}] }
+            "url": {
+              "raw": "{{baseUrl}}/api/appointments/{{appointmentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "appointments",
+                "{{appointmentId}}"
+              ]
+            }
           }
         }
       ]
     }
   ],
   "variable": [
-    {"key": "baseUrl", "value": "http://localhost:8083"},
-    {"key": "adminToken", "value": ""},
-    {"key": "doctorToken", "value": ""},
-    {"key": "patientToken", "value": ""},
-    {"key": "doctorId", "value": "1"},
-    {"key": "doctorUserId", "value": "REMPLACER_PAR_LE_SUB_JWT_DU_MEDECIN"},
-    {"key": "slotId", "value": "1"},
-    {"key": "appointmentId", "value": "1"},
-    {"key": "slotStart", "value": ""},
-    {"key": "slotEnd", "value": ""},
-    {"key": "specialite", "value": "Cardiologie"},
-    {"key": "ville", "value": "Tunis"}
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8083"
+    },
+    {
+      "key": "doctorId",
+      "value": "1"
+    },
+    {
+      "key": "doctorUserId",
+      "value": "medecin-demo"
+    },
+    {
+      "key": "slotId",
+      "value": "1"
+    },
+    {
+      "key": "appointmentId",
+      "value": "1"
+    },
+    {
+      "key": "slotStart",
+      "value": ""
+    },
+    {
+      "key": "slotEnd",
+      "value": ""
+    },
+    {
+      "key": "specialite",
+      "value": "Cardiologie"
+    },
+    {
+      "key": "ville",
+      "value": "Tunis"
+    }
   ]
 }
