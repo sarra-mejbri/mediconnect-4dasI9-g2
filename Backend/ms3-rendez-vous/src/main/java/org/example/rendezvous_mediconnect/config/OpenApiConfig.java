@@ -15,7 +15,7 @@ public class OpenApiConfig {
 
     /**
      * Keeps Swagger's Try it out requests on the origin that served the UI.
-     * This lets the direct UI call port 8083 and the Gateway UI call port 8085.
+     * This keeps direct and Gateway Swagger requests on the current host and port.
      */
     @Bean
     OpenApiCustomizer currentOriginServer() {

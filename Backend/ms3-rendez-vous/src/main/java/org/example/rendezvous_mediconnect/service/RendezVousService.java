@@ -39,7 +39,6 @@ public class RendezVousService {
     @Transactional
     public RendezVousResponse reserve(ReservationRequest request) {
         log.debug("Demande de réservation reçue pour le créneau {}", request.creneauId());
-        String patientId = request.patientId().trim();
         Creneau initial = creneauRepository.findById(request.creneauId())
                 .orElseThrow(() -> new NotFoundException("Créneau introuvable : " + request.creneauId()));
 
@@ -61,7 +60,8 @@ public class RendezVousService {
         }
 
         creneau.setDisponible(false);
-        RendezVous rendezVous = new RendezVous(patientId, request.motif().trim(), LocalDateTime.now(TUNIS), creneau);
+        RendezVous rendezVous = new RendezVous(request.patientId().trim(), request.motif().trim(),
+                LocalDateTime.now(TUNIS), creneau);
         RendezVous saved = rendezVousRepository.save(rendezVous);
         log.info("Rendez-vous {} créé pour le créneau {}", saved.getId(), creneau.getId());
         return toResponse(saved);
@@ -74,8 +74,7 @@ public class RendezVousService {
 
     @Transactional(readOnly = true)
     public RendezVousResponse findById(Long id) {
-        RendezVous rendezVous = requireRendezVous(id);
-        return toResponse(rendezVous);
+        return toResponse(requireRendezVous(id));
     }
 
     @Transactional
@@ -115,7 +114,7 @@ public class RendezVousService {
             }
         }
         if (request.statut() == StatutRendezVous.RESERVE && current != StatutRendezVous.CONFIRME) {
-            throw new BusinessRuleException("Seul un rendez-vous confirme peut revenir au statut RESERVE.");
+            throw new BusinessRuleException("Seul un rendez-vous confirmé peut revenir au statut réservé.");
         }
         rendezVous.setStatut(request.statut());
         return toResponse(rendezVous);

@@ -7,7 +7,6 @@ import org.example.rendezvous_mediconnect.api.dto.MedecinRequest;
 import org.example.rendezvous_mediconnect.api.dto.MedecinResponse;
 import org.example.rendezvous_mediconnect.service.CreneauService;
 import org.example.rendezvous_mediconnect.service.MedecinService;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -44,8 +43,8 @@ public class MedecinController {
     }
 
     @PostMapping
-    public ResponseEntity<MedecinResponse> create(@Valid @RequestBody MedecinRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(medecinService.create(request));
+    public MedecinResponse create(@Valid @RequestBody MedecinRequest request) {
+        return medecinService.create(request);
     }
 
     @PutMapping("/{id}")
@@ -56,7 +55,7 @@ public class MedecinController {
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         medecinService.delete(id);
-        return ResponseEntity.noContent().build();
+        return ResponseEntity.ok().build();
     }
 
     @GetMapping("/{id}/slots")
@@ -65,8 +64,8 @@ public class MedecinController {
     }
 
     @PostMapping("/{id}/slots")
-    public ResponseEntity<CreneauResponse> createSlot(@PathVariable Long id,
-                                                       @Valid @RequestBody CreneauRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(creneauService.create(id, request));
+    public CreneauResponse createSlot(@PathVariable Long id,
+                                      @Valid @RequestBody CreneauRequest request) {
+        return creneauService.create(id, request);
     }
 }
