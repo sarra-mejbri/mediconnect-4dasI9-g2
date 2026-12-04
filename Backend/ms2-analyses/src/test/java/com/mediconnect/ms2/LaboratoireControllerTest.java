@@ -18,6 +18,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "spring.jpa.hibernate.ddl-auto=create-drop",
         "spring.cloud.config.enabled=false",
         "eureka.client.enabled=false",
+
         "spring.sql.init.mode=never"
 })
 @AutoConfigureMockMvc
