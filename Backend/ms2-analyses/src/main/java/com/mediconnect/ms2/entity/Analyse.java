@@ -10,7 +10,7 @@ import org.hibernate.annotations.OnDeleteAction;
 
 /** Une analyse precise d'une demande (ex. glycemie, NFS). */
 @Entity
-@Table(name = "analyse")
+@Table(name = "analyses")
 @Schema(description = "Analyse (DemandeAnalyse 1 --- 1..* Analyse)")
 public class Analyse {
 

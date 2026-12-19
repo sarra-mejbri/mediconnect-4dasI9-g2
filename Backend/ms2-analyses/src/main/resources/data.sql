@@ -19,7 +19,7 @@ INSERT INTO demande_analyse (id, patient_id, medecin_id, date_prelevement, prior
     ON CONFLICT DO NOTHING;
 
 -- Analyses (DemandeAnalyse 1 --- 1..* Analyse) : chaque demande a au moins une analyse
-INSERT INTO analyse (id, type, description, demande_id) VALUES
+INSERT INTO analyses (id, type, description, demande_id) VALUES
     (1, 'Glycemie a jeun', 'Dosage du glucose sanguin', 1),
     (2, 'Cholesterol total', 'Bilan lipidique', 1),
     (3, 'NFS', 'Numeration formule sanguine', 2),
@@ -36,5 +36,5 @@ INSERT INTO resultat (id, valeurs, unite, interpretation, date_resultat, analyse
     ON CONFLICT DO NOTHING;
 
 SELECT setval(pg_get_serial_sequence('demande_analyse', 'id'), (SELECT MAX(id) FROM demande_analyse));
-SELECT setval(pg_get_serial_sequence('analyse', 'id'), (SELECT MAX(id) FROM analyse));
+SELECT setval(pg_get_serial_sequence('analyses', 'id'), (SELECT MAX(id) FROM analyses));
 SELECT setval(pg_get_serial_sequence('resultat', 'id'), (SELECT MAX(id) FROM resultat));
