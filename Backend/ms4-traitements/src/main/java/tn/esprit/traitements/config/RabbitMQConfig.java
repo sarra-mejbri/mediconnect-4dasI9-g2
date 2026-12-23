@@ -15,6 +15,11 @@ public class RabbitMQConfig {
     public static final String PRISE_CONFIRMEE_MS7 = "priseConfirmee.ms7";
     public static final String PRISE_OUBLIEE_MS7 = "priseOubliee.ms7";
 
+    // ---- Queues ecoutees par MS4 (MS4 = consommateur : c'est lui qui les declare) ----
+    public static final String RESULTAT_DISPONIBLE_MS4 = "resultatDisponible.ms4";   // producteur : MS2
+    public static final String RENDEZ_VOUS_RESERVE_MS4 = "rendezVousReserve.ms4";   // producteur : MS3
+    public static final String RENDEZ_VOUS_ANNULE_MS4 = "rendezVousAnnule.ms4";     // producteur : MS3
+
     /**
      * Normalement declarees par MS7 (le consommateur). On les declare aussi ici pour que
      * les messages restent visibles dans RabbitMQ tant que MS7 n'est pas pret.
@@ -28,5 +33,20 @@ public class RabbitMQConfig {
     @Bean
     public Queue priseOublieeQueue() {
         return new Queue(PRISE_OUBLIEE_MS7, true);
+    }
+
+    @Bean
+    public Queue resultatDisponibleQueue() {
+        return new Queue(RESULTAT_DISPONIBLE_MS4, true);
+    }
+
+    @Bean
+    public Queue rendezVousReserveQueue() {
+        return new Queue(RENDEZ_VOUS_RESERVE_MS4, true);
+    }
+
+    @Bean
+    public Queue rendezVousAnnuleQueue() {
+        return new Queue(RENDEZ_VOUS_ANNULE_MS4, true);
     }
 }
