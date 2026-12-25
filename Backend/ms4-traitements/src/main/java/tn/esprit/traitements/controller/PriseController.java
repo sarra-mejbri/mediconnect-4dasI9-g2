@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import tn.esprit.traitements.entity.Prise;
@@ -22,6 +23,7 @@ public class PriseController {
     private final PriseService service;
 
     @Operation(summary = "Planifier une prise pour une prescription")
+    @PreAuthorize("hasAnyRole('MEDECIN','ADMIN')")
     @PostMapping("/prescriptions/{prescriptionId}/intakes")
     public ResponseEntity<Prise> create(@PathVariable Long prescriptionId, @Valid @RequestBody Prise p) {
         Prise saved = service.create(prescriptionId, p);
@@ -31,30 +33,35 @@ public class PriseController {
     }
 
     @Operation(summary = "Lister les prises d'une prescription")
+    @PreAuthorize("hasAnyRole('PATIENT','MEDECIN','ADMIN')")
     @GetMapping("/prescriptions/{prescriptionId}/intakes")
     public List<Prise> findByPrescription(@PathVariable Long prescriptionId) {
         return service.findByPrescription(prescriptionId);
     }
 
     @Operation(summary = "Lister toutes les prises d'un traitement")
+    @PreAuthorize("hasAnyRole('PATIENT','MEDECIN','ADMIN')")
     @GetMapping("/treatments/{traitementId}/intakes")
     public List<Prise> findByTraitement(@PathVariable Long traitementId) {
         return service.findByTraitement(traitementId);
     }
 
     @Operation(summary = "Consulter une prise")
+    @PreAuthorize("hasAnyRole('PATIENT','MEDECIN','ADMIN')")
     @GetMapping("/intakes/{id}")
     public Prise findById(@PathVariable Long id) {
         return service.findById(id);
     }
 
     @Operation(summary = "Modifier une prise (ex. statut CONFIRMEE + datePrise)")
+    @PreAuthorize("hasAnyRole('PATIENT','MEDECIN','ADMIN')")
     @PutMapping("/intakes/{id}")
     public Prise update(@PathVariable Long id, @Valid @RequestBody Prise p) {
         return service.update(id, p);
     }
 
     @Operation(summary = "Supprimer une prise")
+    @PreAuthorize("hasAnyRole('MEDECIN','ADMIN')")
     @DeleteMapping("/intakes/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         service.delete(id);

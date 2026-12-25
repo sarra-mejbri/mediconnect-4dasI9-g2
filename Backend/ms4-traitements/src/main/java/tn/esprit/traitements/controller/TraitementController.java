@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import tn.esprit.traitements.entity.Traitement;
@@ -22,6 +23,7 @@ public class TraitementController {
     private final TraitementService service;
 
     @Operation(summary = "Créer un traitement")
+    @PreAuthorize("hasAnyRole('MEDECIN','ADMIN')")
     @PostMapping
     public ResponseEntity<Traitement> create(@Valid @RequestBody Traitement t) {
         Traitement saved = service.create(t);
@@ -31,24 +33,28 @@ public class TraitementController {
     }
 
     @Operation(summary = "Lister les traitements (filtre optionnel par patient)")
+    @PreAuthorize("hasAnyRole('PATIENT','MEDECIN','ADMIN')")
     @GetMapping
     public List<Traitement> findAll(@RequestParam(required = false) String patientId) {
         return service.findAll(patientId);
     }
 
     @Operation(summary = "Consulter un traitement")
+    @PreAuthorize("hasAnyRole('PATIENT','MEDECIN','ADMIN')")
     @GetMapping("/{id}")
     public Traitement findById(@PathVariable Long id) {
         return service.findById(id);
     }
 
     @Operation(summary = "Modifier un traitement")
+    @PreAuthorize("hasAnyRole('MEDECIN','ADMIN')")
     @PutMapping("/{id}")
     public Traitement update(@PathVariable Long id, @Valid @RequestBody Traitement t) {
         return service.update(id, t);
     }
 
     @Operation(summary = "Supprimer un traitement (et ses prescriptions / prises)")
+    @PreAuthorize("hasAnyRole('MEDECIN','ADMIN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         service.delete(id);

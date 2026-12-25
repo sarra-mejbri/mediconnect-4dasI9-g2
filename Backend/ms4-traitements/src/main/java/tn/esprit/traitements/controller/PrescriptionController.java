@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import tn.esprit.traitements.entity.Prescription;
@@ -22,6 +23,7 @@ public class PrescriptionController {
     private final PrescriptionService service;
 
     @Operation(summary = "Ajouter une prescription à un traitement")
+    @PreAuthorize("hasAnyRole('MEDECIN','ADMIN')")
     @PostMapping("/treatments/{traitementId}/prescriptions")
     public ResponseEntity<Prescription> create(@PathVariable Long traitementId,
                                                @Valid @RequestBody Prescription p) {
@@ -32,30 +34,35 @@ public class PrescriptionController {
     }
 
     @Operation(summary = "Lister les prescriptions d'un traitement")
+    @PreAuthorize("hasAnyRole('PATIENT','MEDECIN','PHARMACIEN','ADMIN')")
     @GetMapping("/treatments/{traitementId}/prescriptions")
     public List<Prescription> findByTraitement(@PathVariable Long traitementId) {
         return service.findByTraitement(traitementId);
     }
 
     @Operation(summary = "Lister toutes les prescriptions")
+    @PreAuthorize("hasAnyRole('PATIENT','MEDECIN','PHARMACIEN','ADMIN')")
     @GetMapping("/prescriptions")
     public List<Prescription> findAll() {
         return service.findAll();
     }
 
     @Operation(summary = "Consulter une prescription")
+    @PreAuthorize("hasAnyRole('PATIENT','MEDECIN','PHARMACIEN','ADMIN')")
     @GetMapping("/prescriptions/{id}")
     public Prescription findById(@PathVariable Long id) {
         return service.findById(id);
     }
 
     @Operation(summary = "Modifier une prescription")
+    @PreAuthorize("hasAnyRole('MEDECIN','ADMIN')")
     @PutMapping("/prescriptions/{id}")
     public Prescription update(@PathVariable Long id, @Valid @RequestBody Prescription p) {
         return service.update(id, p);
     }
 
     @Operation(summary = "Supprimer une prescription (et ses prises)")
+    @PreAuthorize("hasAnyRole('MEDECIN','ADMIN')")
     @DeleteMapping("/prescriptions/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         service.delete(id);
