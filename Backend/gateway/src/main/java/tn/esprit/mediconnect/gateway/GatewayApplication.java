@@ -47,6 +47,9 @@ public class GatewayApplication {
                 .route("ms6-hospitalisation", r -> r
                         .path("/api/admissions/**", "/api/rooms/**")
                         .uri("lb://ms6-hospitalisation"))
+                .route("ms7-prediction", r -> r
+                        .path("/api/forecast/**", "/api/recommendations/**", "/api/demo/**")
+                        .uri("lb://ms7-prediction"))
 
                 // ---- Routes de documentation (Swagger unifie) ----
                 // /ms4-traitements/v3/api-docs -> StripPrefix(1) -> /v3/api-docs sur ms4-traitements
@@ -62,6 +65,8 @@ public class GatewayApplication {
                         .filters(f -> f.stripPrefix(1)).uri("lb://ms5-gardes"))
                 .route("ms6-docs", r -> r.path("/ms6-hospitalisation/v3/api-docs")
                         .filters(f -> f.stripPrefix(1)).uri("lb://ms6-hospitalisation"))
+                .route("ms7-docs", r -> r.path("/ms7-prediction/v3/api-docs")
+                        .filters(f -> f.stripPrefix(1)).uri("lb://ms7-prediction"))
 
                 .build();
     }
