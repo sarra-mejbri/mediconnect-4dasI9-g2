@@ -1,4 +1,4 @@
-"""Communication asynchrone : MS7 ecoute ses 9 queues RabbitMQ (une par evenement)."""
+"""Communication asynchrone : MS7 ecoute ses 10 queues RabbitMQ (une par evenement)."""
 import json
 import threading
 import time

@@ -11,6 +11,7 @@ import tn.esprit.traitements.repository.PrescriptionRepository;
 import tn.esprit.traitements.entity.Prise;
 import tn.esprit.traitements.enums.StatutPrise;
 import tn.esprit.traitements.enums.StatutTraitement;
+import tn.esprit.traitements.producer.PrescriptionProducer;
 import tn.esprit.traitements.repository.PriseRepository;
 
 import java.time.LocalDate;
@@ -28,6 +29,7 @@ public class PrescriptionService {
     private final TraitementService traitementService;
     private final MedicamentClient medicamentClient;
     private final PriseRepository priseRepository;
+    private final PrescriptionProducer prescriptionProducer;
 
     /** Nombre maximum de jours de prises generees d'un coup */
     private static final int JOURS_MAX = 30;
@@ -38,6 +40,7 @@ public class PrescriptionService {
         p.setTraitement(t);
         Prescription saved = repository.save(p);
         genererPrises(saved);
+        prescriptionProducer.envoyerPrescriptionCreee(saved); // -> MS1 verifie le stock du medicament
         return ajouterMedicament(saved);
     }
 

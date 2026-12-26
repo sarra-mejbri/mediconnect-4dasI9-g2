@@ -74,7 +74,7 @@ modeles retrouvent cette structure et battent la baseline.
 ## Evenements ecoutes (queues durables)
 
 `reservationCreee.ms7`, `stockFaible.ms7`, `resultatDisponible.ms7`, `rendezVousReserve.ms7`,
-`rendezVousAnnule.ms7`, `priseConfirmee.ms7`, `priseOubliee.ms7`, `admissionCreee.ms7`, `sortieEnregistree.ms7`
+`rendezVousAnnule.ms7`, `priseConfirmee.ms7`, `priseOubliee.ms7`, `admissionCreee.ms7`, `sortieEnregistree.ms7`, `gardePlanifiee.ms7`
 
 Chaque message est enregistre tel quel (collection `evenements_recus`) ; un `eventId` deja recu est ignore.
 

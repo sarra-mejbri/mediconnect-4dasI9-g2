@@ -78,16 +78,20 @@ Donc chaque consommateur a **sa propre queue** (`evenement.msX`) et le producteu
 La queue est déclarée par le **consommateur** (`RabbitMQConfig`) ; le producteur l'envoie simplement par son nom.
 
 ### Catalogue des événements
+Chaque microservice est **producteur ET consommateur** (règle du projet).
+
 | Événement | Producteur | Publié quand | Queues (une par consommateur) |
 |---|---|---|---|
 | ReservationCreee | MS1 | une réservation est créée | `reservationCreee.ms7` |
-| StockFaible | MS1 | un stock passe sous le seuil | `stockFaible.ms7` |
-| ResultatDisponible | MS2 | un résultat d'analyse est saisi | `resultatDisponible.ms4`, `resultatDisponible.ms7` |
+| StockFaible | MS1 | un stock passe sous le seuil | `stockFaible.ms5`, `stockFaible.ms7` |
+| ResultatDisponible | MS2 | un résultat d'analyse est saisi | `resultatDisponible.ms3`, `resultatDisponible.ms4`, `resultatDisponible.ms6`, `resultatDisponible.ms7` |
 | RendezVousReserve | MS3 | un rendez-vous est réservé | `rendezVousReserve.ms4`, `rendezVousReserve.ms7` |
 | RendezVousAnnule | MS3 | un rendez-vous est annulé | `rendezVousAnnule.ms4`, `rendezVousAnnule.ms7` |
+| PrescriptionCreee | MS4 | un médecin ajoute une prescription | `prescriptionCreee.ms1` |
 | PriseConfirmee | MS4 | une prise passe à `CONFIRMEE` | `priseConfirmee.ms7` |
 | PriseOubliee | MS4 | une prise passe à `OUBLIEE` | `priseOubliee.ms7` |
-| AdmissionCreee | MS6 | une admission est créée | `admissionCreee.ms7` |
+| GardePlanifiee | MS5 | une garde est créée | `gardePlanifiee.ms7` |
+| AdmissionCreee | MS6 | une admission est créée | `admissionCreee.ms2`, `admissionCreee.ms7` |
 | SortieEnregistree | MS6 | une sortie est enregistrée | `sortieEnregistree.ms7` |
 
 ### Contenu des messages
@@ -101,17 +105,28 @@ puisse la lire. Chaque message porte `eventId` (UUID unique) et `date`.
 | ResultatDisponible | `{"eventId":"…","date":"…","demandeId":2,"patientId":"P001","interpretation":"NORMAL"}` |
 | RendezVousReserve | `{"eventId":"…","date":"…","rdvId":5,"patientId":"P001","medecinId":"M001","debut":"2026-12-22T09:00:00"}` |
 | RendezVousAnnule | `{"eventId":"…","date":"…","rdvId":5,"patientId":"P001"}` |
+| PrescriptionCreee | `{"eventId":"…","date":"…","prescriptionId":6,"traitementId":2,"patientId":"P001","medicamentId":3,"frequenceParJour":2}` |
 | PriseConfirmee / PriseOubliee | `{"eventId":"…","date":"…","priseId":7,"patientId":"P001","medicamentId":3,"datePrevue":"2026-12-20T08:00:00"}` |
+| GardePlanifiee | `{"eventId":"…","date":"…","gardeId":12,"pharmacieId":1,"zone":"Tunis Centre","dateGarde":"2026-12-24","heureDebut":"20:00","heureFin":"08:00"}` |
 | AdmissionCreee | `{"eventId":"…","date":"…","admissionId":4,"patientId":"P001","type":"URGENCE"}` |
 | SortieEnregistree | `{"eventId":"…","date":"…","admissionId":4,"patientId":"P001","type":"DOMICILE"}` |
 
+`interpretation` vaut `NORMAL`, `ANORMAL` ou `CRITIQUE` ; le `type` d'admission vaut `URGENCE` ou `PROGRAMMEE`.
+
 ### Réaction des consommateurs
-| Consommateur | Événement reçu | Réaction |
+| Consommateur | Queue écoutée | Réaction |
 |---|---|---|
-| MS4 | ResultatDisponible | crée un `Rappel` de type `RESULTAT` pour le patient |
-| MS4 | RendezVousReserve | crée un `Rappel` de type `RENDEZ_VOUS` |
-| MS4 | RendezVousAnnule | crée un `Rappel` de type `RENDEZ_VOUS` (« rendez-vous annulé ») |
-| MS7 | les 9 queues `.ms7` | enregistre l'événement pour ses statistiques, prévisions et recommandations |
+| MS1 | `prescriptionCreee.ms1` | calcule le stock total du médicament (toutes pharmacies) ; s'il est sous le seuil d'alerte d'au moins une pharmacie, publie `StockFaible` pour cette pharmacie |
+| MS2 | `admissionCreee.ms2` | si `type` = `URGENCE` : crée une `DemandeAnalyse` de priorité `URGENTE`, statut `EN_ATTENTE`, pour le patient (bilan d'entrée) ; sinon ignore |
+| MS3 | `resultatDisponible.ms3` | si `interpretation` = `CRITIQUE` : enregistre une `DemandeRendezVous` prioritaire (patientId, motif « Résultat d'analyse critique », date), visible par les médecins ; sinon ignore |
+| MS4 | `resultatDisponible.ms4` | crée un `Rappel` de type `RESULTAT` pour le patient |
+| MS4 | `rendezVousReserve.ms4` | crée un `Rappel` de type `RENDEZ_VOUS` |
+| MS4 | `rendezVousAnnule.ms4` | crée un `Rappel` de type `RENDEZ_VOUS` (« rendez-vous annulé ») |
+| MS5 | `stockFaible.ms5` | enregistre une `AlerteStock` (pharmacieId, medicamentId, quantite, date) ; les pharmacies de garde concernées renvoient `stockFaible: true` pendant 24 h |
+| MS6 | `resultatDisponible.ms6` | si `interpretation` = `CRITIQUE` : enregistre une `AlerteHospitalisation` (patientId, demandeId, date) visible par les médecins — **pas** d'admission automatique (évite une boucle avec MS2) |
+| MS7 | les 10 queues `.ms7` | enregistre l'événement pour ses statistiques, prévisions et recommandations |
+
+Un événement mal formé est ignoré (try/catch + log) : le consommateur ne doit jamais planter.
 
 ---
 
@@ -119,13 +134,15 @@ puisse la lire. Chaque message porte `eventId` (UUID unique) et `date`.
 
 | Service | Feign (j'appelle) | Je publie | J'écoute (queues à déclarer) |
 |---|---|---|---|
-| **MS1** Bochra | MS7 | ReservationCreee, StockFaible | — |
-| **MS2** Yassine | MS6 | ResultatDisponible | — |
-| **MS3** Rawen | MS4 | RendezVousReserve, RendezVousAnnule | — |
-| **MS4** Sarra | MS1 | PriseConfirmee, PriseOubliee | `resultatDisponible.ms4`, `rendezVousReserve.ms4`, `rendezVousAnnule.ms4` |
-| **MS5** Bechir | MS1, MS6 | — | — |
-| **MS6** Rania | MS3 | AdmissionCreee, SortieEnregistree | — |
-| **MS7** équipe | — | — | les 9 queues `.ms7` |
+| **MS1** Bochra | MS7 | ReservationCreee ; StockFaible (`.ms5` + `.ms7`) | `prescriptionCreee.ms1` |
+| **MS2** Yassine | MS6 | ResultatDisponible (`.ms3`, `.ms4`, `.ms6`, `.ms7`) | `admissionCreee.ms2` |
+| **MS3** Rawen | MS4 | RendezVousReserve, RendezVousAnnule | `resultatDisponible.ms3` |
+| **MS4** Sarra ✔ | MS1 | PrescriptionCreee, PriseConfirmee, PriseOubliee | `resultatDisponible.ms4`, `rendezVousReserve.ms4`, `rendezVousAnnule.ms4` |
+| **MS5** Bechir | MS1, MS6 | GardePlanifiee | `stockFaible.ms5` |
+| **MS6** Rania | MS3 | AdmissionCreee (`.ms2` + `.ms7`), SortieEnregistree | `resultatDisponible.ms6` |
+| **MS7** équipe ✔ | — | — | les 10 queues `.ms7` |
+
+Modèle à copier : MS4 (`config/RabbitMQConfig.java`, `producer/PriseProducer.java`, `consumer/EvenementConsumer.java`).
 
 ## 5. Tester seul, sans attendre les autres
 - **Feign** : lancer Eureka + son service + le service appelé → la réponse contient les infos de l'autre service.

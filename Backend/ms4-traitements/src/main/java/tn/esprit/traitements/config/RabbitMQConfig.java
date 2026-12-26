@@ -14,6 +14,8 @@ public class RabbitMQConfig {
     // ---- Queues dans lesquelles MS4 publie (consommateur : MS7) ----
     public static final String PRISE_CONFIRMEE_MS7 = "priseConfirmee.ms7";
     public static final String PRISE_OUBLIEE_MS7 = "priseOubliee.ms7";
+    // ---- Queue dans laquelle MS4 publie (consommateur : MS1, qui la declare) ----
+    public static final String PRESCRIPTION_CREEE_MS1 = "prescriptionCreee.ms1";
 
     // ---- Queues ecoutees par MS4 (MS4 = consommateur : c'est lui qui les declare) ----
     public static final String RESULTAT_DISPONIBLE_MS4 = "resultatDisponible.ms4";   // producteur : MS2

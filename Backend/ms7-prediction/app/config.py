@@ -25,6 +25,7 @@ QUEUES = {
     "priseOubliee.ms7": "PriseOubliee",              # MS4
     "admissionCreee.ms7": "AdmissionCreee",          # MS6
     "sortieEnregistree.ms7": "SortieEnregistree",    # MS6
+    "gardePlanifiee.ms7": "GardePlanifiee",          # MS5
 }
 
 # ---- Modeles ----
