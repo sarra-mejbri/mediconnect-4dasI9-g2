@@ -1,42 +1,230 @@
-version: '3.8'
+# =====================================================================
+# MediConnect - application complete en multi-conteneurs
+#
+# 1. Construire les jars : IntelliJ > Maven > mediconnect-backend > Lifecycle > package
+#    (Skip Tests active)   -> un jar dans chaque Backend/<service>/target/
+# 2. A la racine du projet : docker compose up --build
+#
+# Dans un conteneur, "localhost" = le conteneur lui-meme : on utilise les NOMS
+# des services (eureka-server, mysql, rabbitmq...) passes par variables d'environnement.
+# Ports cote PC decales pour ne pas entrer en conflit avec les outils installes :
+#   MySQL 3307 (XAMPP sur 3306), PostgreSQL 5433, RabbitMQ 5673/15673, MongoDB 27018.
+# =====================================================================
+
+x-eureka: &eureka
+  EUREKA_URL: http://eureka-server:8761/eureka
+
+x-spring: &spring
+  <<: *eureka
+  SPRING_CONFIG_IMPORT: optional:configserver:http://config-server:8888
 
 services:
-  # Base de données MySQL pour MS1 (Médicaments & Pharmacies)
-  mysql-ms1:
-    image: mysql:8.0
-    container_name: mediconnect-mysql-ms1
-    restart: always
-    environment:
-      MYSQL_ROOT_PASSWORD: root
-      MYSQL_DATABASE: mediconnect_ms1
-    ports:
-      - "3306:3306"
-    volumes:
-      - mysql_ms1_data:/var/lib/mysql
-    networks:
-      - mediconnect-network
 
-  # Microservice MS1 - Médicaments
+  # ------------------------------------------------------------- infrastructure
+  mysql:
+    image: mysql:8.0
+    container_name: mysql
+    environment:
+      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"     # root sans mot de passe, comme XAMPP
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  postgres:
+    image: postgres:16
+    container_name: postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql   # cree les 3 bases
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  mongodb:
+    image: mongo:7
+    container_name: mongodb
+    ports:
+      - "27018:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq
+    ports:
+      - "5673:5672"
+      - "15673:15672"            # interface : http://localhost:15673 (guest / guest)
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    container_name: keycloak
+    command: start-dev --import-realm     # importe Documentation/keycloak/mediconnect-realm.json
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_HOSTNAME: http://localhost:8180  # les tokens ont toujours iss = http://localhost:8180/realms/mediconnect
+    ports:
+      - "8180:8080"
+    volumes:
+      - ./Documentation/keycloak:/opt/keycloak/data/import
+
+  eureka-server:
+    build: ./Backend/eureka-server
+    image: sarra101/mediconnect-eureka:1.0
+    container_name: eureka-server
+    ports:
+      - "8761:8761"
+
+  config-server:
+    build: ./Backend/config-server
+    image: sarra101/mediconnect-config:1.0
+    container_name: config-server
+    ports:
+      - "8888:8888"
+    depends_on:
+      - eureka-server
+    environment:
+      <<: *eureka
+
+  gateway:
+    build: ./Backend/gateway
+    image: sarra101/mediconnect-gateway:1.0
+    container_name: gateway
+    restart: on-failure
+    ports:
+      - "8080:8080"
+    depends_on:
+      - eureka-server
+      - keycloak
+    environment:
+      <<: *eureka
+      # le token est verifie avec les cles lues dans le conteneur keycloak
+      KEYCLOAK_JWK_URI: http://keycloak:8080/realms/mediconnect/protocol/openid-connect/certs
+
+  # ------------------------------------------------------------- microservices
   ms1-medicaments:
-    build:
-      context: ./Backend/ms1-medicaments
-      dockerfile: Dockerfile
-    container_name: mediconnect-ms1-medicaments
+    build: ./Backend/ms1-medicaments
+    image: sarra101/mediconnect-ms1:1.0
+    container_name: ms1-medicaments
+    restart: on-failure
+    ports:
+      - "8085:8085"
+    depends_on:
+      mysql: { condition: service_healthy }
+      config-server: { condition: service_started }
+    environment:
+      <<: *spring
+      MS1_DB_URL: jdbc:mysql://mysql:3306/mediconnect_ms1?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+
+  ms2-analyses:
+    build: ./Backend/ms2-analyses
+    image: sarra101/mediconnect-ms2:1.0
+    container_name: ms2-analyses
+    restart: on-failure
+    ports:
+      - "8082:8082"
+    depends_on:
+      postgres: { condition: service_healthy }
+      config-server: { condition: service_started }
+    environment:
+      <<: *spring
+      MS2_DB_URL: jdbc:postgresql://postgres:5432/ms2_analyses
+
+  ms3-rendez-vous:
+    build: ./Backend/ms3-rendez-vous
+    image: sarra101/mediconnect-ms3:1.0
+    container_name: ms3-rendez-vous
+    restart: on-failure
+    ports:
+      - "8083:8083"
+    depends_on:
+      mysql: { condition: service_healthy }
+      config-server: { condition: service_started }
+    environment:
+      <<: *spring
+      DB_URL: jdbc:mysql://mysql:3306/rendezvous_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Africa/Tunis
+
+  ms4-traitements:
+    build: ./Backend/ms4-traitements
+    image: sarra101/mediconnect-ms4:1.0
+    container_name: ms4-traitements
+    restart: on-failure
+    ports:
+      - "8084:8084"
+    depends_on:
+      mysql: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      config-server: { condition: service_started }
+    environment:
+      <<: *spring
+      MS4_DB_URL: jdbc:mysql://mysql:3306/ms4_traitements?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      RABBITMQ_HOST: rabbitmq
+      KEYCLOAK_JWK_URI: http://keycloak:8080/realms/mediconnect/protocol/openid-connect/certs
+
+  ms5-gardes:
+    build: ./Backend/ms5-gardes
+    image: sarra101/mediconnect-ms5:1.0
+    container_name: ms5-gardes
     restart: on-failure
     ports:
       - "8081:8081"
-    environment:
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql-ms1:3306/mediconnect_ms1?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-      SPRING_DATASOURCE_USERNAME: root
-      SPRING_DATASOURCE_PASSWORD: root
     depends_on:
-      - mysql-ms1
-    networks:
-      - mediconnect-network
+      postgres: { condition: service_healthy }
+      config-server: { condition: service_started }
+    environment:
+      <<: *spring
+      MS5_DB_URL: jdbc:postgresql://postgres:5432/ms5_gardes
 
-networks:
-  mediconnect-network:
-    driver: bridge
+  ms6-hospitalisation:
+    build: ./Backend/ms6-hospitalisation
+    image: sarra101/mediconnect-ms6:1.0
+    container_name: ms6-hospitalisation
+    restart: on-failure
+    ports:
+      - "8086:8086"
+    depends_on:
+      postgres: { condition: service_healthy }
+      config-server: { condition: service_started }
+    environment:
+      <<: *spring
+      MS6_DB_URL: jdbc:postgresql://postgres:5432/ms6_hospitalisation
+
+  ms7-prediction:
+    build: ./Backend/ms7-prediction
+    image: sarra101/mediconnect-ms7:1.0
+    container_name: ms7-prediction
+    restart: on-failure
+    ports:
+      - "8087:8087"
+    depends_on:
+      rabbitmq: { condition: service_healthy }
+      mongodb: { condition: service_started }
+      eureka-server: { condition: service_started }
+    environment:
+      <<: *eureka
+      HOST_NAME: ms7-prediction          # adresse annoncee a Eureka
+      RABBITMQ_HOST: rabbitmq
+      MONGO_URL: mongodb://mongodb:27017
 
 volumes:
-  mysql_ms1_data:
+  mysql_data:
+  postgres_data:
+  mongo_data:
