@@ -9,7 +9,10 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import tn.esprit.traitements.entity.Prise;
+import tn.esprit.traitements.service.PrescriptionService;
 import tn.esprit.traitements.service.PriseService;
+import tn.esprit.traitements.service.TraitementService;
+import tn.esprit.traitements.security.UtilisateurConnecte;
 
 import java.net.URI;
 import java.util.List;
@@ -21,6 +24,9 @@ import java.util.List;
 public class PriseController {
 
     private final PriseService service;
+    private final PrescriptionService prescriptionService;
+    private final TraitementService traitementService;
+    private final UtilisateurConnecte utilisateur;
 
     @Operation(summary = "Planifier une prise pour une prescription")
     @PreAuthorize("hasAnyRole('MEDECIN','ADMIN')")
@@ -36,6 +42,7 @@ public class PriseController {
     @PreAuthorize("hasAnyRole('PATIENT','MEDECIN','ADMIN')")
     @GetMapping("/prescriptions/{prescriptionId}/intakes")
     public List<Prise> findByPrescription(@PathVariable Long prescriptionId) {
+        utilisateur.verifierAcces(prescriptionService.findById(prescriptionId).getTraitement().getPatientId());
         return service.findByPrescription(prescriptionId);
     }
 
@@ -43,6 +50,7 @@ public class PriseController {
     @PreAuthorize("hasAnyRole('PATIENT','MEDECIN','ADMIN')")
     @GetMapping("/treatments/{traitementId}/intakes")
     public List<Prise> findByTraitement(@PathVariable Long traitementId) {
+        utilisateur.verifierAcces(traitementService.findById(traitementId).getPatientId());
         return service.findByTraitement(traitementId);
     }
 
@@ -50,14 +58,21 @@ public class PriseController {
     @PreAuthorize("hasAnyRole('PATIENT','MEDECIN','ADMIN')")
     @GetMapping("/intakes/{id}")
     public Prise findById(@PathVariable Long id) {
-        return service.findById(id);
+        Prise prise = service.findById(id);
+        utilisateur.verifierAcces(proprietaire(prise));
+        return prise;
     }
 
     @Operation(summary = "Modifier une prise (ex. statut CONFIRMEE + datePrise)")
     @PreAuthorize("hasAnyRole('PATIENT','MEDECIN','ADMIN')")
     @PutMapping("/intakes/{id}")
     public Prise update(@PathVariable Long id, @Valid @RequestBody Prise p) {
+        utilisateur.verifierAcces(proprietaire(service.findById(id)));
         return service.update(id, p);
+    }
+
+    private String proprietaire(Prise prise) {
+        return prise.getPrescription().getTraitement().getPatientId();
     }
 
     @Operation(summary = "Supprimer une prise")

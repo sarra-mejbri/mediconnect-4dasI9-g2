@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import tn.esprit.traitements.entity.Traitement;
 import tn.esprit.traitements.service.TraitementService;
+import tn.esprit.traitements.security.UtilisateurConnecte;
 
 import java.net.URI;
 import java.util.List;
@@ -21,6 +22,7 @@ import java.util.List;
 public class TraitementController {
 
     private final TraitementService service;
+    private final UtilisateurConnecte utilisateur;
 
     @Operation(summary = "Créer un traitement")
     @PreAuthorize("hasAnyRole('MEDECIN','ADMIN')")
@@ -36,6 +38,8 @@ public class TraitementController {
     @PreAuthorize("hasAnyRole('PATIENT','MEDECIN','ADMIN')")
     @GetMapping
     public List<Traitement> findAll(@RequestParam(required = false) String patientId) {
+        // Un patient ne voit que ses propres traitements
+        if (utilisateur.estPatient()) patientId = utilisateur.patientId();
         return service.findAll(patientId);
     }
 
@@ -43,7 +47,9 @@ public class TraitementController {
     @PreAuthorize("hasAnyRole('PATIENT','MEDECIN','ADMIN')")
     @GetMapping("/{id}")
     public Traitement findById(@PathVariable Long id) {
-        return service.findById(id);
+        Traitement t = service.findById(id);
+        utilisateur.verifierAcces(t.getPatientId());
+        return t;
     }
 
     @Operation(summary = "Modifier un traitement")

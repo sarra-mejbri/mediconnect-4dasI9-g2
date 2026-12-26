@@ -3,7 +3,8 @@
 #
 # 1. Construire les jars : IntelliJ > Maven > mediconnect-backend > Lifecycle > package
 #    (Skip Tests active)   -> un jar dans chaque Backend/<service>/target/
-# 2. A la racine du projet : docker compose up --build
+# 2. Construire le front : dans Frontend/mediconnect-frontend -> ng build
+# 3. A la racine du projet : docker compose up --build
 #
 # Dans un conteneur, "localhost" = le conteneur lui-meme : on utilise les NOMS
 # des services (eureka-server, mysql, rabbitmq...) passes par variables d'environnement.
@@ -175,9 +176,10 @@ services:
       config-server: { condition: service_started }
     environment:
       <<: *spring
-      MS4_DB_URL: jdbc:mysql://mysql:3306/ms4_traitements?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      MS4_DB_URL: jdbc:mysql://mysql:3306/ms4_traitements?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=Africa/Tunis&allowPublicKeyRetrieval=true
       RABBITMQ_HOST: rabbitmq
       KEYCLOAK_JWK_URI: http://keycloak:8080/realms/mediconnect/protocol/openid-connect/certs
+      TZ: Africa/Tunis                   # heures des prises et rappels a l'heure locale
 
   ms5-gardes:
     build: ./Backend/ms5-gardes
@@ -223,6 +225,17 @@ services:
       HOST_NAME: ms7-prediction          # adresse annoncee a Eureka
       RABBITMQ_HOST: rabbitmq
       MONGO_URL: mongodb://mongodb:27017
+
+  # ------------------------------------------------------------- frontend
+  frontend:
+    build: ./Frontend/mediconnect-frontend   # avant : ng build dans ce dossier
+    image: sarra101/mediconnect-frontend:1.0
+    container_name: frontend
+    ports:
+      - "4200:80"                # http://localhost:4200
+    depends_on:
+      - gateway
+      - keycloak
 
 volumes:
   mysql_data:

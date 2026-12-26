@@ -1,0 +1,37 @@
+.sous-titre {
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--mc-doux);
+  margin-bottom: 0.25rem;
+}
+.prise {
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--mc-bord);
+}
+.heure {
+  font-weight: 600;
+  font-size: 1.05rem;
+}
+.jauge {
+  --valeur: 0;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: conic-gradient(var(--mc-blue) calc(var(--valeur) * 1%), var(--mc-sky) 0);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.jauge span {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 0.9rem;
+}

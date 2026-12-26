@@ -997,6 +997,41 @@
       ]
     },
     {
+      "clientId": "mediconnect-frontend",
+      "name": "MediConnect Frontend (Angular)",
+      "description": "Client public du front Angular : connexion par mot de passe, sans secret",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": true,
+      "redirectUris": [],
+      "webOrigins": [
+        "http://localhost:4200"
+      ],
+      "attributes": {
+        "access.token.lifespan": "1800"
+      },
+      "defaultClientScopes": [
+        "web-origins",
+        "acr",
+        "profile",
+        "roles",
+        "basic",
+        "email"
+      ],
+      "optionalClientScopes": [
+        "address",
+        "phone",
+        "offline_access",
+        "organization",
+        "microprofile-jwt"
+      ]
+    },
+    {
       "id": "83f2d014-c097-496f-ae62-10b6db6e98cf",
       "clientId": "realm-management",
       "name": "${client_realm-management}",

@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import tn.esprit.traitements.entity.Rappel;
 import tn.esprit.traitements.service.RappelService;
+import tn.esprit.traitements.security.UtilisateurConnecte;
 
 import java.net.URI;
 import java.util.List;
@@ -21,6 +22,7 @@ import java.util.List;
 public class RappelController {
 
     private final RappelService service;
+    private final UtilisateurConnecte utilisateur;
 
     @Operation(summary = "Créer un rappel (priseId optionnel)")
     @PreAuthorize("hasAnyRole('MEDECIN','ADMIN')")
@@ -37,6 +39,8 @@ public class RappelController {
     @PreAuthorize("hasAnyRole('PATIENT','MEDECIN','ADMIN')")
     @GetMapping
     public List<Rappel> findAll(@RequestParam(required = false) String patientId) {
+        // Un patient ne voit que ses propres rappels
+        if (utilisateur.estPatient()) patientId = utilisateur.patientId();
         return service.findAll(patientId);
     }
 
@@ -44,7 +48,9 @@ public class RappelController {
     @PreAuthorize("hasAnyRole('PATIENT','MEDECIN','ADMIN')")
     @GetMapping("/{id}")
     public Rappel findById(@PathVariable Long id) {
-        return service.findById(id);
+        Rappel r = service.findById(id);
+        utilisateur.verifierAcces(r.getPatientId());
+        return r;
     }
 
     @Operation(summary = "Modifier un rappel")

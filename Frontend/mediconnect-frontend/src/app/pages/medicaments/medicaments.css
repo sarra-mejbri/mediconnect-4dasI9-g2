@@ -1,0 +1,25 @@
+.recherche {
+  position: relative;
+  max-width: 560px;
+}
+.recherche i {
+  position: absolute;
+  left: 1rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--mc-doux);
+}
+.recherche .form-control {
+  padding-left: 2.75rem;
+  border-radius: 16px;
+}
+.ligne {
+  padding: 0.85rem 0;
+  border-bottom: 1px solid var(--mc-bord);
+}
+.ligne:last-child {
+  border-bottom: none;
+}
+.qte {
+  width: 80px;
+}

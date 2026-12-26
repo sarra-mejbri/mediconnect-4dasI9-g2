@@ -10,6 +10,8 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import tn.esprit.traitements.entity.Prescription;
 import tn.esprit.traitements.service.PrescriptionService;
+import tn.esprit.traitements.service.TraitementService;
+import tn.esprit.traitements.security.UtilisateurConnecte;
 
 import java.net.URI;
 import java.util.List;
@@ -21,6 +23,8 @@ import java.util.List;
 public class PrescriptionController {
 
     private final PrescriptionService service;
+    private final TraitementService traitementService;
+    private final UtilisateurConnecte utilisateur;
 
     @Operation(summary = "Ajouter une prescription à un traitement")
     @PreAuthorize("hasAnyRole('MEDECIN','ADMIN')")
@@ -37,6 +41,7 @@ public class PrescriptionController {
     @PreAuthorize("hasAnyRole('PATIENT','MEDECIN','PHARMACIEN','ADMIN')")
     @GetMapping("/treatments/{traitementId}/prescriptions")
     public List<Prescription> findByTraitement(@PathVariable Long traitementId) {
+        utilisateur.verifierAcces(traitementService.findById(traitementId).getPatientId());
         return service.findByTraitement(traitementId);
     }
 
@@ -44,14 +49,20 @@ public class PrescriptionController {
     @PreAuthorize("hasAnyRole('PATIENT','MEDECIN','PHARMACIEN','ADMIN')")
     @GetMapping("/prescriptions")
     public List<Prescription> findAll() {
-        return service.findAll();
+        List<Prescription> toutes = service.findAll();
+        if (!utilisateur.estPatient()) return toutes;
+        return toutes.stream()
+                .filter(p -> p.getTraitement().getPatientId().equals(utilisateur.patientId()))
+                .toList();
     }
 
     @Operation(summary = "Consulter une prescription")
     @PreAuthorize("hasAnyRole('PATIENT','MEDECIN','PHARMACIEN','ADMIN')")
     @GetMapping("/prescriptions/{id}")
     public Prescription findById(@PathVariable Long id) {
-        return service.findById(id);
+        Prescription p = service.findById(id);
+        utilisateur.verifierAcces(p.getTraitement().getPatientId());
+        return p;
     }
 
     @Operation(summary = "Modifier une prescription")

@@ -1,0 +1,101 @@
+@if (auth.estAdmin()) {
+  <!-- ===== Administrateur : menu lateral ===== -->
+  <div class="admin d-flex">
+    <aside class="sidebar d-flex flex-column">
+      <a routerLink="/home" class="marque"><i class="bi bi-heart-pulse-fill"></i> MediConnect</a>
+      <nav class="d-flex flex-column gap-1 flex-grow-1">
+        @for (lien of liensAdmin; track lien.url) {
+          <a class="lien" [routerLink]="lien.url" routerLinkActive="actif">
+            <i [class]="'bi ' + lien.icone"></i> <span>{{ lien.libelle }}</span>
+          </a>
+        }
+      </nav>
+      <button class="lien deconnexion" (click)="auth.logout()">
+        <i class="bi bi-box-arrow-left"></i> <span>Déconnexion</span>
+      </button>
+    </aside>
+
+    <div class="contenu-admin">
+      <header class="barre-admin d-flex justify-content-between align-items-center">
+        <span class="texte-doux text-capitalize">{{ aujourdhui | date: 'EEEE d MMMM y' }}</span>
+        <div class="d-flex align-items-center gap-2">
+          <span class="mc-avatar">{{ initiales() }}</span>
+          <div class="lh-sm">
+            <div class="fw-semibold">{{ auth.prenom() }}</div>
+            <small class="texte-doux">{{ auth.libelleRole() }}</small>
+          </div>
+        </div>
+      </header>
+      <main class="p-4">
+        <router-outlet />
+      </main>
+    </div>
+  </div>
+} @else {
+  <!-- ===== Utilisateurs : header + fond illustre + footer ===== -->
+  <div class="espace d-flex flex-column">
+    <div class="bulle b1"></div>
+    <div class="bulle b2"></div>
+    <div class="bulle b3"></div>
+
+    <header class="entete-user sticky-top">
+      <nav class="navbar navbar-expand-lg py-2">
+        <div class="container">
+          <a routerLink="/home" class="navbar-brand marque-user"><i class="bi bi-heart-pulse-fill"></i> MediConnect</a>
+          <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#menuUser" aria-controls="menuUser" aria-expanded="false" aria-label="Ouvrir le menu">
+            <i class="bi bi-list fs-3"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="menuUser">
+            <ul class="navbar-nav mx-auto gap-lg-1">
+              <li class="nav-item">
+                <a class="nav-link lien-user" routerLink="/home" routerLinkActive="actif"><i class="bi bi-house"></i> Accueil</a>
+              </li>
+              @for (l of menu(); track l.libelle) {
+                <li class="nav-item">
+                  <a class="nav-link lien-user" [routerLink]="l.url" routerLinkActive="actif"><i [class]="'bi ' + l.icone"></i> {{ l.libelle }}</a>
+                </li>
+              }
+            </ul>
+            <div class="d-flex align-items-center gap-2">
+              <span class="mc-avatar">{{ initiales() }}</span>
+              <div class="lh-sm me-2">
+                <div class="fw-semibold">{{ auth.prenom() }}</div>
+                <small class="texte-doux">{{ auth.libelleRole() }}</small>
+              </div>
+              <button class="btn btn-mc-light btn-sm" (click)="auth.logout()"><i class="bi bi-box-arrow-right"></i> Déconnexion</button>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container py-4 position-relative flex-grow-1">
+      <router-outlet />
+    </main>
+
+    <footer class="pied position-relative">
+      <div class="container py-4">
+        <div class="row g-4">
+          <div class="col-md-5">
+            <div class="marque-pied"><i class="bi bi-heart-pulse-fill"></i> MediConnect</div>
+            <p class="small mb-0 mt-2">Votre plateforme de santé de proximité : médicaments, rendez-vous, traitements et urgences au même endroit.</p>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="titre-pied">Accès rapide</div>
+            <a routerLink="/home">Accueil</a>
+            @for (l of menu().slice(0, 3); track l.libelle) {
+              <a [routerLink]="l.url">{{ l.libelle }}</a>
+            }
+          </div>
+          <div class="col-6 col-md-4">
+            <div class="titre-pied">Numéros d’urgence</div>
+            <a href="tel:190"><i class="bi bi-telephone"></i> SAMU : 190</a>
+            <a href="tel:198"><i class="bi bi-telephone"></i> Protection civile : 198</a>
+            <a routerLink="/gardes"><i class="bi bi-hospital"></i> Pharmacies de garde</a>
+          </div>
+        </div>
+        <div class="bas-pied">© {{ annee }} MediConnect · Tous droits réservés</div>
+      </div>
+    </footer>
+  </div>
+}

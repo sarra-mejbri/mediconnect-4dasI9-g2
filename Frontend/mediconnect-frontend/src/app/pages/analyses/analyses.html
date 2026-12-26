@@ -1,0 +1,117 @@
+<app-page-title
+  [titre]="auth.isPatient() ? 'Mes résultats' : auth.hasRole('LABORANTIN') ? 'Analyses à réaliser' : 'Analyses'"
+  [sousTitre]="auth.isPatient() ? 'Retrouvez vos analyses et leurs résultats.' : 'Suivez les demandes et enregistrez les résultats.'"
+  icone="bi-droplet-half"
+  couleur="ic-vert"
+/>
+
+@if (erreur()) {
+  <div class="alert alert-danger alert-dismissible">
+    {{ erreur() }}
+    <button type="button" class="btn-close" (click)="erreur.set('')"></button>
+  </div>
+}
+@if (message()) {
+  <div class="alert alert-success alert-dismissible">
+    <i class="bi bi-check-circle me-1"></i> {{ message() }}
+    <button type="button" class="btn-close" (click)="message.set('')"></button>
+  </div>
+}
+
+@if (!auth.isPatient()) {
+  <div class="d-flex flex-wrap gap-2 mb-3">
+    <button class="filtre" [class.actif]="filtreStatut() === ''" (click)="filtreStatut.set('')">Toutes</button>
+    @for (s of statuts; track s.code) {
+      <button class="filtre" [class.actif]="filtreStatut() === s.code" (click)="filtreStatut.set(s.code)">{{ s.libelle }}</button>
+    }
+  </div>
+}
+
+<div class="d-flex flex-column gap-3">
+  @for (d of demandesFiltrees(); track d.id; let i = $index) {
+    <div class="mc-card p-0 overflow-hidden" [style.animation-delay.ms]="i * 50">
+      <div class="entete d-flex align-items-center gap-3 flex-wrap" (click)="choisirDemande(d)" (keydown.enter)="choisirDemande(d)" tabindex="0" role="button">
+        <span class="mc-icone petite ic-vert"><i class="bi bi-droplet-half"></i></span>
+        <div class="flex-grow-1">
+          <div class="fw-semibold">
+            @if (auth.isPatient()) {
+              Analyses du {{ d.datePrelevement | date: 'd MMMM y' }}
+            } @else {
+              {{ annuaire.nomPatient(d.patientId) }}
+            }
+          </div>
+          <div class="texte-doux small">
+            Prescrit par {{ annuaire.nomMedecin(d.medecinId) }}
+            @if (!auth.isPatient()) {
+              · prélèvement le {{ d.datePrelevement | date: 'd MMM à HH:mm' }}
+            }
+          </div>
+        </div>
+        @if (d.priorite === 'URGENTE') {
+          <app-status-badge statut="URGENTE" />
+        }
+        <app-status-badge [statut]="d.statut" />
+        <i [class]="demandeChoisie()?.id === d.id ? 'bi bi-chevron-up' : 'bi bi-chevron-down'"></i>
+      </div>
+
+      @if (demandeChoisie()?.id === d.id) {
+        <div class="detail">
+          @for (a of analyses(); track a.id) {
+            <div class="analyse">
+              <div class="d-flex justify-content-between align-items-start gap-2">
+                <div>
+                  <div class="fw-semibold">{{ a.type }}</div>
+                  <div class="texte-doux small">{{ a.description }}</div>
+                </div>
+                @if (resultats()[a.id]; as r) {
+                  <app-status-badge [statut]="r.interpretation" />
+                } @else {
+                  <span class="mc-pastille p-neutre">Résultat à venir</span>
+                }
+              </div>
+
+              @if (resultats()[a.id]; as r) {
+                <div class="d-flex flex-wrap gap-2 mt-2">
+                  @for (v of r.valeurs | keyvalue; track v.key) {
+                    <span class="valeur">{{ v.key }} : <strong>{{ v.value }}</strong> {{ r.unite }}</span>
+                  }
+                </div>
+              } @else if (peutSaisir()) {
+                @if (analyseEnSaisie()?.id === a.id) {
+                  <form class="row g-2 mt-2" (ngSubmit)="enregistrerResultat()">
+                    <div class="col-md-4">
+                      <input class="form-control" name="parametre" placeholder="Mesure" [(ngModel)]="parametre" required />
+                    </div>
+                    <div class="col-md-3">
+                      <input class="form-control" name="valeur" placeholder="Valeur" [(ngModel)]="valeur" required />
+                    </div>
+                    <div class="col-md-2">
+                      <input class="form-control" name="unite" placeholder="Unité" [(ngModel)]="unite" />
+                    </div>
+                    <div class="col-md-3">
+                      <select class="form-select" name="interpretation" [(ngModel)]="interpretation">
+                        <option value="NORMAL">Normal</option>
+                        <option value="ANORMAL">À surveiller</option>
+                        <option value="CRITIQUE">Critique</option>
+                      </select>
+                    </div>
+                    <div class="col-12 d-flex gap-2">
+                      <button class="btn btn-mc btn-sm" type="submit">Enregistrer</button>
+                      <button class="btn btn-mc-light btn-sm" type="button" (click)="analyseEnSaisie.set(null)">Annuler</button>
+                    </div>
+                  </form>
+                } @else {
+                  <button class="btn btn-mc-light btn-sm mt-2" (click)="ouvrirSaisie(a)"><i class="bi bi-pencil"></i> Saisir le résultat</button>
+                }
+              }
+            </div>
+          } @empty {
+            <div class="mc-vide">Aucune analyse dans cette demande.</div>
+          }
+        </div>
+      }
+    </div>
+  } @empty {
+    <div class="mc-card mc-vide"><i class="bi bi-droplet"></i>Aucune analyse pour le moment.</div>
+  }
+</div>

@@ -1,0 +1,203 @@
+@import 'bootstrap/dist/css/bootstrap.css';
+@import 'bootstrap-icons/font/bootstrap-icons.css';
+
+:root {
+  --mc-navy: #042c53;
+  --mc-blue: #185fa5;
+  --mc-blue-dark: #0c447c;
+  --mc-sky: #e6f1fb;
+  --mc-texte: #1d2a3a;
+  --mc-doux: #5b6b7f;
+  --mc-bord: #e3ebf4;
+}
+
+body {
+  background: #f4f8fc;
+  color: var(--mc-texte);
+}
+
+/* ---------- Boutons et champs ---------- */
+.btn-mc {
+  background: var(--mc-blue);
+  color: #fff;
+  border-radius: 12px;
+  padding: 0.5rem 1.1rem;
+  border: none;
+}
+.btn-mc:hover,
+.btn-mc:focus {
+  background: var(--mc-blue-dark);
+  color: #fff;
+}
+/* Bouton desactive : reste bleu, un peu plus clair */
+.btn-mc:disabled,
+.btn-mc.disabled {
+  background: #85b7eb;
+  color: #fff;
+  opacity: 1;
+}
+.btn-mc-light {
+  background: var(--mc-sky);
+  color: var(--mc-blue-dark);
+  border-radius: 12px;
+  border: none;
+}
+.btn-mc-light:hover {
+  background: #b5d4f4;
+  color: var(--mc-navy);
+}
+.form-control,
+.form-select {
+  border-radius: 12px;
+  border-color: var(--mc-bord);
+  padding: 0.55rem 0.9rem;
+}
+
+/* ---------- Cartes animees ---------- */
+.mc-card {
+  background: #fff;
+  border: 1px solid var(--mc-bord);
+  border-radius: 20px;
+  padding: 1.25rem;
+  animation: mc-monte 0.5s both;
+}
+.mc-card-lien {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+.mc-card-lien:hover,
+.mc-card-lien:focus-visible {
+  transform: translateY(-6px);
+  box-shadow: 0 16px 32px rgba(4, 44, 83, 0.12);
+  border-color: #85b7eb;
+  color: inherit;
+}
+.mc-card-lien:hover .mc-icone {
+  transform: scale(1.12) rotate(-6deg);
+}
+.mc-choix {
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s, transform 0.2s;
+}
+.mc-choix:hover {
+  transform: translateY(-3px);
+  border-color: #85b7eb;
+}
+.mc-choix.actif {
+  border-color: var(--mc-blue);
+  background: var(--mc-sky);
+}
+
+.mc-icone {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.55rem;
+  transition: transform 0.25s ease;
+  flex-shrink: 0;
+}
+.mc-icone.petite {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  font-size: 1.2rem;
+}
+.ic-bleu { background: #e6f1fb; color: #185fa5; }
+.ic-vert-eau { background: #e1f5ee; color: #0f6e56; }
+.ic-violet { background: #eeedfe; color: #534ab7; }
+.ic-vert { background: #eaf3de; color: #3b6d11; }
+.ic-corail { background: #faece7; color: #993c1d; }
+.ic-rouge { background: #fcebeb; color: #a32d2d; }
+.ic-ambre { background: #faeeda; color: #854f0b; }
+
+/* ---------- Pastilles de statut ---------- */
+.mc-pastille {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 0.2rem 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.p-succes { background: #eaf3de; color: #27500a; }
+.p-attente { background: #faeeda; color: #633806; }
+.p-danger { background: #fcebeb; color: #791f1f; }
+.p-info { background: #e6f1fb; color: #0c447c; }
+.p-neutre { background: #efefef; color: #444; }
+
+/* ---------- Avatars (initiales) ---------- */
+.mc-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--mc-sky);
+  color: var(--mc-blue-dark);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 0.85rem;
+  flex-shrink: 0;
+}
+
+/* ---------- Tableaux ---------- */
+.mc-table {
+  --bs-table-bg: transparent;
+  margin-bottom: 0;
+}
+.mc-table th {
+  color: var(--mc-doux);
+  font-weight: 500;
+  font-size: 0.85rem;
+  border-bottom-color: var(--mc-bord);
+}
+.mc-table td {
+  border-bottom-color: var(--mc-bord);
+}
+
+.texte-doux {
+  color: var(--mc-doux);
+}
+
+.mc-onglets .nav-link {
+  border: none;
+  border-radius: 12px;
+  color: var(--mc-doux);
+  font-weight: 500;
+}
+.mc-onglets .nav-link.active {
+  background: var(--mc-blue);
+  color: #fff;
+}
+
+.mc-vide {
+  text-align: center;
+  color: var(--mc-doux);
+  padding: 2rem 1rem;
+}
+.mc-vide i {
+  font-size: 2.2rem;
+  display: block;
+  margin-bottom: 0.5rem;
+  color: #b5d4f4;
+}
+
+@keyframes mc-monte {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

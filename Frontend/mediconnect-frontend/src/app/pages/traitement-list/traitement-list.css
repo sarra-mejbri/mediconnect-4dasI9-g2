@@ -1,0 +1,17 @@
+.voir {
+  color: var(--mc-blue);
+  font-weight: 500;
+  font-size: 0.9rem;
+}
+.ligne {
+  padding: 0.7rem 0;
+  border-bottom: 1px solid var(--mc-bord);
+  color: inherit;
+  text-decoration: none;
+}
+.ligne:last-child {
+  border-bottom: none;
+}
+.ligne:hover {
+  color: var(--mc-blue);
+}

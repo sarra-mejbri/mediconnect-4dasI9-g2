@@ -1,0 +1,21 @@
+@if (!auth.estAdmin()) {
+  <nav class="fil d-flex align-items-center gap-2 mb-3" aria-label="Fil d'Ariane">
+    <a [routerLink]="retourUrl()" class="retour"><i class="bi bi-arrow-left"></i> {{ retourLibelle() }}</a>
+    <span class="texte-doux small d-none d-sm-inline">
+      <a routerLink="/home" class="lien-fil">Accueil</a>
+      @if (retourUrl() !== '/home') {
+        <i class="bi bi-chevron-right mx-1"></i><a [routerLink]="retourUrl()" class="lien-fil">{{ retourLibelle() }}</a>
+      }
+      <i class="bi bi-chevron-right mx-1"></i>{{ titre() }}
+    </span>
+  </nav>
+}
+<div class="d-flex align-items-center gap-3 mb-4">
+  <span [class]="'mc-icone ' + couleur()"><i [class]="'bi ' + icone()"></i></span>
+  <div>
+    <h1 class="h3 fw-semibold mb-0">{{ titre() }}</h1>
+    @if (sousTitre()) {
+      <p class="texte-doux mb-0">{{ sousTitre() }}</p>
+    }
+  </div>
+</div>

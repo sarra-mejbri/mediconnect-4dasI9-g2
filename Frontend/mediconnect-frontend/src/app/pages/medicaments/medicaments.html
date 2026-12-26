@@ -1,0 +1,188 @@
+<app-page-title
+  [titre]="vuePro() ? 'Stocks et réservations' : 'Trouver un médicament'"
+  [sousTitre]="vuePro() ? 'Suivez vos quantités et préparez les commandes des patients.' : 'Cherchez un médicament et réservez-le dans une pharmacie.'"
+  icone="bi-capsule"
+  couleur="ic-bleu"
+/>
+
+@if (erreur()) {
+  <div class="alert alert-danger alert-dismissible">
+    {{ erreur() }}
+    <button type="button" class="btn-close" (click)="erreur.set('')"></button>
+  </div>
+}
+@if (message()) {
+  <div class="alert alert-success alert-dismissible">
+    <i class="bi bi-check-circle me-1"></i> {{ message() }}
+    <button type="button" class="btn-close" (click)="message.set('')"></button>
+  </div>
+}
+
+@if (!vuePro()) {
+  <!-- ===== Patient : recherche + reservation ===== -->
+  <div class="recherche mb-4">
+    <i class="bi bi-search"></i>
+    <input class="form-control form-control-lg" name="recherche" placeholder="Nom du médicament (ex : Doliprane)" [(ngModel)]="recherche" />
+  </div>
+
+  <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-3 mb-4">
+    @for (m of medicamentsFiltres(); track m.id; let i = $index) {
+      <div class="col">
+        <div
+          class="mc-card mc-choix h-100 d-flex gap-3 align-items-start"
+          [class.actif]="medicamentChoisi()?.id === m.id"
+          [style.animation-delay.ms]="i * 40"
+          (click)="choisirMedicament(m)"
+          (keydown.enter)="choisirMedicament(m)"
+          tabindex="0"
+          role="button"
+        >
+          <span class="mc-icone petite ic-bleu"><i class="bi bi-capsule-pill"></i></span>
+          <div>
+            <div class="fw-semibold">{{ m.nom }}</div>
+            <div class="texte-doux small">{{ m.dosage }} · {{ m.forme }}</div>
+            @if (m.surOrdonnance) {
+              <span class="mc-pastille p-attente mt-2">Sur ordonnance</span>
+            }
+          </div>
+        </div>
+      </div>
+    } @empty {
+      <div class="mc-vide w-100"><i class="bi bi-search"></i>Aucun médicament ne correspond à votre recherche.</div>
+    }
+  </div>
+
+  @if (medicamentChoisi(); as m) {
+    <div class="mc-card mb-4">
+      <h2 class="h5 fw-semibold mb-3">Où trouver {{ m.nom }} ?</h2>
+      @for (s of disponibilites(); track s.id) {
+        <div class="ligne d-flex align-items-center gap-3 flex-wrap">
+          <span class="mc-icone petite ic-corail"><i class="bi bi-shop"></i></span>
+          <div class="flex-grow-1">
+            <div class="fw-semibold">{{ s.pharmacie.nom }}</div>
+            <div class="texte-doux small">{{ s.pharmacie.adresse }}, {{ s.pharmacie.ville }} · {{ s.pharmacie.telephone }}</div>
+          </div>
+          @if (s.quantite <= s.seuilAlerte) {
+            <span class="mc-pastille p-attente">Plus que quelques boîtes</span>
+          } @else {
+            <span class="mc-pastille p-succes">Disponible</span>
+          }
+          @if (peutReserver()) {
+            <div class="d-flex gap-2 align-items-center">
+              <input type="number" min="1" [max]="s.quantite" class="form-control qte" name="quantite" [(ngModel)]="quantite" />
+              <button class="btn btn-mc" (click)="reserver(s)">Réserver</button>
+            </div>
+          }
+        </div>
+      } @empty {
+        <div class="mc-vide"><i class="bi bi-emoji-frown"></i>Ce médicament n’est disponible dans aucune pharmacie pour le moment.</div>
+      }
+    </div>
+  }
+
+  @if (peutReserver()) {
+    <h2 class="h5 fw-semibold mb-3">Mes réservations</h2>
+    <div class="mc-card">
+      @for (r of reservations(); track r.id) {
+        <div class="ligne d-flex align-items-center gap-3 flex-wrap">
+          <span class="mc-icone petite ic-vert-eau"><i class="bi bi-bag-check"></i></span>
+          <div class="flex-grow-1">
+            <div class="fw-semibold">{{ r.quantite }} × {{ r.stock.medicament.nom }}</div>
+            <div class="texte-doux small">{{ r.stock.pharmacie.nom }} · le {{ r.creeLe | date: 'd MMMM à HH:mm' }}</div>
+          </div>
+          <app-status-badge [statut]="r.statut" />
+        </div>
+      } @empty {
+        <div class="mc-vide"><i class="bi bi-bag"></i>Vous n’avez pas encore de réservation.</div>
+      }
+    </div>
+  }
+} @else {
+  <!-- ===== Pharmacien / admin : gestion ===== -->
+  <div class="row g-3 mb-4">
+    <div class="col-sm-4">
+      <div class="mc-card d-flex align-items-center gap-3">
+        <span class="mc-icone petite ic-bleu"><i class="bi bi-box-seam"></i></span>
+        <div><div class="fs-4 fw-semibold">{{ stocks().length }}</div><div class="texte-doux small">produits en stock</div></div>
+      </div>
+    </div>
+    <div class="col-sm-4">
+      <div class="mc-card d-flex align-items-center gap-3">
+        <span class="mc-icone petite ic-ambre"><i class="bi bi-exclamation-triangle"></i></span>
+        <div><div class="fs-4 fw-semibold">{{ alertes() }}</div><div class="texte-doux small">stocks faibles</div></div>
+      </div>
+    </div>
+    <div class="col-sm-4">
+      <div class="mc-card d-flex align-items-center gap-3">
+        <span class="mc-icone petite ic-vert-eau"><i class="bi bi-bag-check"></i></span>
+        <div><div class="fs-4 fw-semibold">{{ aPreparer() }}</div><div class="texte-doux small">réservations à préparer</div></div>
+      </div>
+    </div>
+  </div>
+
+  <ul class="nav mc-onglets gap-2 mb-3">
+    <li class="nav-item"><button class="nav-link" [class.active]="onglet() === 'stock'" (click)="onglet.set('stock')">Stock</button></li>
+    <li class="nav-item">
+      <button class="nav-link" [class.active]="onglet() === 'reservations'" (click)="onglet.set('reservations')">Réservations</button>
+    </li>
+  </ul>
+
+  @if (onglet() === 'stock') {
+    <div class="mc-card">
+      <select class="form-select w-auto mb-3" name="pharmacie" [(ngModel)]="pharmacieFiltre">
+        <option [ngValue]="null">Toutes les pharmacies</option>
+        @for (p of pharmacies(); track p.id) {
+          <option [ngValue]="p.id">{{ p.nom }}</option>
+        }
+      </select>
+      <div class="table-responsive">
+        <table class="table mc-table align-middle">
+          <thead><tr><th>Médicament</th><th>Pharmacie</th><th>Quantité</th><th>État</th></tr></thead>
+          <tbody>
+            @for (s of stocksFiltres(); track s.id) {
+              <tr>
+                <td><span class="fw-semibold">{{ s.medicament.nom }}</span> <span class="texte-doux small">{{ s.medicament.dosage }}</span></td>
+                <td>{{ s.pharmacie.nom }}</td>
+                <td>{{ s.quantite }}</td>
+                <td>
+                  @if (s.quantite === 0) {
+                    <span class="mc-pastille p-danger">Rupture</span>
+                  } @else if (s.quantite <= s.seuilAlerte) {
+                    <span class="mc-pastille p-attente">Stock faible</span>
+                  } @else {
+                    <span class="mc-pastille p-succes">Suffisant</span>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="4" class="mc-vide">Aucun stock.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  } @else {
+    <div class="mc-card">
+      @for (r of reservations(); track r.id) {
+        <div class="ligne d-flex align-items-center gap-3 flex-wrap">
+          <span class="mc-avatar">{{ annuaire.initiales(annuaire.nomPatient(r.patientId)) }}</span>
+          <div class="flex-grow-1">
+            <div class="fw-semibold">{{ annuaire.nomPatient(r.patientId) }}</div>
+            <div class="texte-doux small">
+              {{ r.quantite }} × {{ r.stock.medicament.nom }} · {{ r.stock.pharmacie.nom }} · {{ r.creeLe | date: 'd MMM HH:mm' }}
+            </div>
+          </div>
+          <app-status-badge [statut]="r.statut" />
+          @if (r.statut === 'EN_ATTENTE') {
+            <button class="btn btn-mc btn-sm" (click)="changerStatut(r, 'CONFIRMEE')">Prête</button>
+            <button class="btn btn-outline-secondary btn-sm rounded-3" (click)="changerStatut(r, 'ANNULEE')">Annuler</button>
+          } @else if (r.statut === 'CONFIRMEE') {
+            <button class="btn btn-mc-light btn-sm" (click)="changerStatut(r, 'RETIREE')">Retirée</button>
+          }
+        </div>
+      } @empty {
+        <div class="mc-vide"><i class="bi bi-bag"></i>Aucune réservation.</div>
+      }
+    </div>
+  }
+}

@@ -1,0 +1,27 @@
+.retour {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: #fff;
+  border: 1px solid var(--mc-bord);
+  color: var(--mc-blue-dark);
+  text-decoration: none;
+  font-weight: 500;
+  font-size: 0.9rem;
+  padding: 0.35rem 0.9rem;
+  border-radius: 999px;
+  transition: all 0.2s;
+}
+.retour:hover {
+  background: var(--mc-blue);
+  border-color: var(--mc-blue);
+  color: #fff;
+  transform: translateX(-3px);
+}
+.lien-fil {
+  color: var(--mc-doux);
+  text-decoration: none;
+}
+.lien-fil:hover {
+  color: var(--mc-blue);
+}

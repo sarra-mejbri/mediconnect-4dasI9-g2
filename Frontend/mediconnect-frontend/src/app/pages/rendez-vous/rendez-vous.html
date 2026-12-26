@@ -1,0 +1,131 @@
+<app-page-title
+  [titre]="peutReserver() ? 'Prendre rendez-vous' : 'Rendez-vous'"
+  [sousTitre]="peutReserver() ? 'Choisissez un médecin, puis un horaire qui vous convient.' : 'Consultations prévues et historique.'"
+  icone="bi-calendar2-plus"
+  couleur="ic-vert-eau"
+/>
+
+@if (erreur()) {
+  <div class="alert alert-danger alert-dismissible">
+    {{ erreur() }}
+    <button type="button" class="btn-close" (click)="erreur.set('')"></button>
+  </div>
+}
+@if (message()) {
+  <div class="alert alert-success alert-dismissible">
+    <i class="bi bi-check-circle me-1"></i> {{ message() }}
+    <button type="button" class="btn-close" (click)="message.set('')"></button>
+  </div>
+}
+
+@if (peutReserver()) {
+  <!-- Etape 1 : medecin -->
+  <div class="mc-card mb-4">
+    <div class="d-flex align-items-center gap-2 mb-3">
+      <span class="etape">1</span>
+      <h2 class="h5 fw-semibold mb-0">Choisissez un médecin</h2>
+    </div>
+    <form class="row g-2 mb-3" (ngSubmit)="rechercher()">
+      <div class="col-md-5"><input class="form-control" name="specialite" placeholder="Spécialité (ex : Cardiologie)" [(ngModel)]="specialite" /></div>
+      <div class="col-md-4"><input class="form-control" name="ville" placeholder="Ville" [(ngModel)]="ville" /></div>
+      <div class="col-md-3"><button class="btn btn-mc w-100" type="submit"><i class="bi bi-search"></i> Rechercher</button></div>
+    </form>
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
+      @for (m of medecins(); track m.id; let i = $index) {
+        <div class="col">
+          <div
+            class="mc-card mc-choix d-flex align-items-center gap-3 h-100"
+            [class.actif]="medecinChoisi()?.id === m.id"
+            [style.animation-delay.ms]="i * 50"
+            (click)="choisirMedecin(m)"
+            (keydown.enter)="choisirMedecin(m)"
+            tabindex="0"
+            role="button"
+          >
+            <span class="mc-avatar">{{ initiales(m.nom) }}</span>
+            <div>
+              <div class="fw-semibold">{{ m.nom }}</div>
+              <div class="texte-doux small">{{ m.specialite }} · {{ m.ville }}</div>
+            </div>
+          </div>
+        </div>
+      } @empty {
+        <div class="mc-vide w-100"><i class="bi bi-person-x"></i>Aucun médecin trouvé.</div>
+      }
+    </div>
+  </div>
+
+  <!-- Etape 2 : horaire -->
+  @if (medecinChoisi(); as medecin) {
+    <div class="mc-card mb-4">
+      <div class="d-flex align-items-center gap-2 mb-3">
+        <span class="etape">2</span>
+        <h2 class="h5 fw-semibold mb-0">Choisissez un horaire avec {{ medecin.nom }}</h2>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        @for (c of creneauxDisponibles(); track c.id) {
+          <button type="button" class="creneau" [class.actif]="creneauChoisi()?.id === c.id" (click)="creneauChoisi.set(c)">
+            <span class="d-block small text-capitalize">{{ c.debut | date: 'EEE d MMM' }}</span>
+            <strong>{{ c.debut | date: 'HH:mm' }}</strong>
+          </button>
+        } @empty {
+          <div class="mc-vide w-100"><i class="bi bi-calendar-x"></i>Aucun horaire disponible pour ce médecin.</div>
+        }
+      </div>
+
+      @if (creneauChoisi(); as c) {
+        <form class="mt-4" (ngSubmit)="reserver()">
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <span class="etape">3</span>
+            <label class="h5 fw-semibold mb-0" for="motif">Pourquoi consultez-vous ?</label>
+          </div>
+          <textarea id="motif" name="motif" class="form-control mb-3" rows="2" placeholder="Ex : douleurs, suivi, renouvellement d'ordonnance..." [(ngModel)]="motif" required></textarea>
+          <button class="btn btn-mc" type="submit" [disabled]="!motif().trim()">
+            Confirmer le rendez-vous du {{ c.debut | date: 'EEEE d MMMM à HH:mm' }}
+          </button>
+        </form>
+      }
+    </div>
+  }
+}
+
+<h2 class="h5 fw-semibold mb-3">{{ auth.isPatient() ? 'Mes rendez-vous' : 'Rendez-vous à venir' }}</h2>
+<div class="d-flex flex-column gap-3 mb-4">
+  @for (r of aVenir(); track r.id; let i = $index) {
+    <div class="mc-card d-flex align-items-center gap-3 flex-wrap" [style.animation-delay.ms]="i * 50">
+      <div class="date-bloc">
+        <span class="jour">{{ r.debut | date: 'd' }}</span>
+        <span class="mois">{{ r.debut | date: 'MMM' }}</span>
+      </div>
+      <div class="flex-grow-1">
+        <div class="fw-semibold">
+          {{ auth.isPatient() ? r.nomMedecin : annuaire.nomPatient(r.patientId) }}
+          <span class="texte-doux fw-normal">· {{ r.debut | date: 'EEEE à HH:mm' }}</span>
+        </div>
+        <div class="texte-doux small">{{ r.motif }}</div>
+      </div>
+      <app-status-badge [statut]="r.statut" />
+      @if (peutGerer() && r.statut === 'RESERVE') {
+        <button class="btn btn-mc btn-sm" (click)="changerStatut(r, 'CONFIRME')">Confirmer</button>
+      }
+      @if (peutGerer() && r.statut === 'CONFIRME') {
+        <button class="btn btn-mc-light btn-sm" (click)="changerStatut(r, 'HONORE')">Consultation faite</button>
+      }
+      <button class="btn btn-outline-danger btn-sm rounded-3" (click)="annuler(r)">Annuler</button>
+    </div>
+  } @empty {
+    <div class="mc-card mc-vide"><i class="bi bi-calendar2"></i>Aucun rendez-vous à venir.</div>
+  }
+</div>
+
+@if (passes().length > 0) {
+  <h2 class="h6 fw-semibold texte-doux mb-2">Historique</h2>
+  <div class="mc-card">
+    @for (r of passes(); track r.id) {
+      <div class="ligne d-flex justify-content-between align-items-center gap-2">
+        <span>{{ auth.isPatient() ? r.nomMedecin : annuaire.nomPatient(r.patientId) }} · {{ r.debut | date: 'd MMM y, HH:mm' }}</span>
+        <app-status-badge [statut]="r.statut" />
+      </div>
+    }
+  </div>
+}

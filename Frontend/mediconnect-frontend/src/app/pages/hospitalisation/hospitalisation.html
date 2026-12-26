@@ -1,0 +1,164 @@
+<app-page-title
+  [titre]="auth.isPatient() ? 'Mes hospitalisations' : 'Hospitalisation'"
+  [sousTitre]="auth.isPatient() ? 'Vos séjours à l’hôpital.' : 'Admissions, chambres et sorties des patients.'"
+  icone="bi-building"
+  couleur="ic-bleu"
+/>
+
+@if (erreur()) {
+  <div class="alert alert-danger alert-dismissible">
+    {{ erreur() }}
+    <button type="button" class="btn-close" (click)="erreur.set('')"></button>
+  </div>
+}
+@if (message()) {
+  <div class="alert alert-success alert-dismissible">
+    <i class="bi bi-check-circle me-1"></i> {{ message() }}
+    <button type="button" class="btn-close" (click)="message.set('')"></button>
+  </div>
+}
+
+@if (!auth.isPatient()) {
+  <div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-4">
+      <div class="mc-card d-flex align-items-center gap-3">
+        <span class="mc-icone petite ic-violet"><i class="bi bi-person-fill-check"></i></span>
+        <div><div class="fs-4 fw-semibold">{{ enCours() }}</div><div class="texte-doux small">patients hospitalisés</div></div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-lg-4">
+      <div class="mc-card d-flex align-items-center gap-3">
+        <span class="mc-icone petite ic-vert"><i class="bi bi-door-open"></i></span>
+        <div><div class="fs-4 fw-semibold">{{ chambresDisponibles().length }}</div><div class="texte-doux small">chambres libres</div></div>
+      </div>
+    </div>
+    @if (peutGerer()) {
+      <div class="col-lg-4 d-flex align-items-center">
+        <button class="btn btn-mc w-100 py-3" (click)="formulaireOuvert.set(!formulaireOuvert())">
+          <i class="bi bi-plus-lg"></i> Admettre un patient
+        </button>
+      </div>
+    }
+  </div>
+
+  @if (formulaireOuvert()) {
+    <form class="mc-card mb-4" (ngSubmit)="creerAdmission()">
+      <h2 class="h5 fw-semibold mb-3">Nouvelle admission</h2>
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label small" for="patientId">Patient</label>
+          <select id="patientId" name="patientId" class="form-select" [(ngModel)]="nouvelle.patientId" required>
+            <option value="" disabled>Choisir un patient</option>
+            @for (p of annuaire.patients; track p.code) {
+              <option [value]="p.code">{{ p.nom }}</option>
+            }
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small" for="type">Type</label>
+          <select id="type" name="type" class="form-select" [(ngModel)]="nouvelle.type">
+            <option value="PROGRAMMEE">Programmée</option>
+            <option value="URGENCE">Urgence</option>
+          </select>
+        </div>
+        <div class="col-md-5">
+          <label class="form-label small" for="motif">Motif</label>
+          <input id="motif" name="motif" class="form-control" placeholder="Ex : opération, surveillance..." [(ngModel)]="nouvelle.motif" />
+        </div>
+      </div>
+      <div class="d-flex gap-2 mt-3">
+        <button class="btn btn-mc" type="submit" [disabled]="!nouvelle.patientId">Admettre</button>
+        <button class="btn btn-mc-light" type="button" (click)="formulaireOuvert.set(false)">Annuler</button>
+      </div>
+    </form>
+  }
+
+  <div class="d-flex gap-2 mb-3">
+    <button class="filtre" [class.actif]="filtreStatut() === ''" (click)="filtreStatut.set(''); chargerAdmissions()">Toutes</button>
+    <button class="filtre" [class.actif]="filtreStatut() === 'EN_COURS'" (click)="filtreStatut.set('EN_COURS'); chargerAdmissions()">Hospitalisés</button>
+    <button class="filtre" [class.actif]="filtreStatut() === 'TERMINE'" (click)="filtreStatut.set('TERMINE'); chargerAdmissions()">Sortis</button>
+  </div>
+}
+
+<div class="d-flex flex-column gap-3">
+  @for (a of admissions(); track a.id; let i = $index) {
+    <div class="mc-card p-0 overflow-hidden" [style.animation-delay.ms]="i * 50">
+      <div class="entete d-flex align-items-center gap-3 flex-wrap" (click)="choisirAdmission(a)" (keydown.enter)="choisirAdmission(a)" tabindex="0" role="button">
+        <span class="mc-avatar">{{ annuaire.initiales(annuaire.nomPatient(a.patientId)) }}</span>
+        <div class="flex-grow-1">
+          <div class="fw-semibold">{{ auth.isPatient() ? 'Séjour du ' + (a.dateAdmission | date: 'd MMMM y') : annuaire.nomPatient(a.patientId) }}</div>
+          <div class="texte-doux small">
+            {{ a.motif || 'Hospitalisation' }} · {{ annuaire.nomMedecin(a.medecinId) }}
+            @if (!auth.isPatient()) {
+              · admis le {{ a.dateAdmission | date: 'd MMM à HH:mm' }}
+            }
+          </div>
+        </div>
+        @if (a.type === 'URGENCE') {
+          <app-status-badge statut="URGENCE" />
+        }
+        @if (a.statut === 'EN_COURS') {
+          <span class="mc-pastille p-info">Hospitalisé</span>
+        } @else {
+          <span class="mc-pastille p-succes">Sorti</span>
+        }
+        <i [class]="admissionChoisie()?.id === a.id ? 'bi bi-chevron-up' : 'bi bi-chevron-down'"></i>
+      </div>
+
+      @if (admissionChoisie()?.id === a.id) {
+        <div class="detail">
+          <h3 class="h6 fw-semibold">Chambres</h3>
+          @for (s of sejours(); track s.id) {
+            <div class="d-flex justify-content-between align-items-center py-1">
+              <span><i class="bi bi-door-closed"></i> Chambre {{ s.chambre.numero }} · {{ s.chambre.service }}</span>
+              <span class="texte-doux small">
+                {{ s.dateDebut | date: 'd MMM' }}
+                @if (s.dateFin) {
+                  → {{ s.dateFin | date: 'd MMM' }}
+                }
+              </span>
+            </div>
+          } @empty {
+            <p class="texte-doux small mb-2">Aucune chambre attribuée.</p>
+          }
+
+          @if (sortie(); as s) {
+            <div class="sortie mt-2">
+              <i class="bi bi-box-arrow-right"></i> Sortie le {{ s.dateSortie | date: 'd MMMM y à HH:mm' }}
+              ({{ s.type === 'DOMICILE' ? 'retour à domicile' : 'transfert' }})
+              @if (s.observation) {
+                <div class="texte-doux small">{{ s.observation }}</div>
+              }
+            </div>
+          } @else if (peutGerer() && a.statut === 'EN_COURS') {
+            <div class="row g-2 mt-2">
+              <div class="col-md-6">
+                <form class="d-flex gap-2" (ngSubmit)="affecterChambre()">
+                  <select class="form-select form-select-sm" name="chambre" [(ngModel)]="chambreId">
+                    <option [ngValue]="null" disabled>Attribuer une chambre libre</option>
+                    @for (c of chambresDisponibles(); track c.id) {
+                      <option [ngValue]="c.id">Chambre {{ c.numero }} · {{ c.service }}</option>
+                    }
+                  </select>
+                  <button class="btn btn-mc-light btn-sm" type="submit" [disabled]="!chambreId">Attribuer</button>
+                </form>
+              </div>
+              <div class="col-md-6">
+                <form class="d-flex gap-2" (ngSubmit)="enregistrerSortie()">
+                  <select class="form-select form-select-sm w-auto" name="typeSortie" [(ngModel)]="nouvelleSortie.type">
+                    <option value="DOMICILE">Domicile</option>
+                    <option value="TRANSFERT">Transfert</option>
+                  </select>
+                  <input class="form-control form-control-sm" name="observation" placeholder="Observation" [(ngModel)]="nouvelleSortie.observation" />
+                  <button class="btn btn-mc btn-sm text-nowrap" type="submit">Sortie</button>
+                </form>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  } @empty {
+    <div class="mc-card mc-vide"><i class="bi bi-building"></i>Aucune hospitalisation.</div>
+  }
+</div>

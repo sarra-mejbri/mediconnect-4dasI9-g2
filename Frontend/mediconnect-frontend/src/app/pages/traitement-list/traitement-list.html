@@ -1,0 +1,99 @@
+<app-page-title
+  [titre]="auth.isPatient() ? 'Mes traitements' : 'Traitements des patients'"
+  [sousTitre]="auth.isPatient() ? 'Vos ordonnances et le suivi de vos prises.' : 'Créez et suivez les traitements de vos patients.'"
+  icone="bi-clipboard2-pulse"
+  couleur="ic-violet"
+/>
+
+@if (erreur()) {
+  <div class="alert alert-danger alert-dismissible">
+    {{ erreur() }}
+    <button type="button" class="btn-close" (click)="erreur.set('')"></button>
+  </div>
+}
+
+@if (!auth.isPatient()) {
+  <div class="d-flex flex-wrap gap-2 mb-4">
+    <select class="form-select w-auto" name="filtrePatient" [(ngModel)]="filtrePatient">
+      <option value="">Tous les patients</option>
+      @for (p of annuaire.patients; track p.code) {
+        <option [value]="p.code">{{ p.nom }}</option>
+      }
+    </select>
+    @if (peutCreer()) {
+      <button class="btn btn-mc" (click)="formulaireOuvert.set(!formulaireOuvert())">
+        <i class="bi bi-plus-lg"></i> Nouveau traitement
+      </button>
+    }
+  </div>
+}
+
+@if (formulaireOuvert()) {
+  <form class="mc-card mb-4" (ngSubmit)="creer()">
+    <h2 class="h5 fw-semibold mb-3">Nouveau traitement</h2>
+    <div class="row g-3">
+      <div class="col-md-4">
+        <label class="form-label small" for="patientId">Patient</label>
+        <select id="patientId" name="patientId" class="form-select" [(ngModel)]="nouveau.patientId" required>
+          <option value="" disabled>Choisir un patient</option>
+          @for (p of annuaire.patients; track p.code) {
+            <option [value]="p.code">{{ p.nom }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small" for="dateDebut">Début</label>
+        <input id="dateDebut" name="dateDebut" type="date" class="form-control" [(ngModel)]="nouveau.dateDebut" required />
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small" for="dateFin">Fin (facultatif)</label>
+        <input id="dateFin" name="dateFin" type="date" class="form-control" [(ngModel)]="nouveau.dateFin" />
+      </div>
+    </div>
+    <div class="d-flex gap-2 mt-3">
+      <button class="btn btn-mc" type="submit" [disabled]="!nouveau.patientId">Créer le traitement</button>
+      <button class="btn btn-mc-light" type="button" (click)="formulaireOuvert.set(false)">Annuler</button>
+    </div>
+  </form>
+}
+
+<h2 class="h5 fw-semibold mb-3">En cours</h2>
+<div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3 mb-4">
+  @for (t of enCours(); track t.id; let i = $index) {
+    <div class="col">
+      <a class="mc-card mc-card-lien h-100 d-flex flex-column gap-2" [routerLink]="['/traitements', t.id]" [style.animation-delay.ms]="i * 60">
+        <div class="d-flex justify-content-between align-items-start">
+          <span class="mc-icone petite ic-violet"><i class="bi bi-clipboard2-pulse"></i></span>
+          <app-status-badge [statut]="t.statut" />
+        </div>
+        <div class="fw-semibold">
+          {{ auth.isPatient() ? 'Prescrit par ' + annuaire.nomMedecin(t.medecinId) : annuaire.nomPatient(t.patientId) }}
+        </div>
+        <div class="texte-doux small">
+          Depuis le {{ t.dateDebut | date: 'd MMMM y' }}
+          @if (t.dateFin) {
+            · jusqu’au {{ t.dateFin | date: 'd MMMM' }}
+          }
+        </div>
+        <span class="voir mt-auto">Voir le détail <i class="bi bi-arrow-right"></i></span>
+      </a>
+    </div>
+  } @empty {
+    <div class="col-12"><div class="mc-card mc-vide"><i class="bi bi-clipboard2"></i>Aucun traitement en cours.</div></div>
+  }
+</div>
+
+@if (autres().length > 0) {
+  <h2 class="h6 fw-semibold texte-doux mb-2">Terminés ou annulés</h2>
+  <div class="mc-card">
+    @for (t of autres(); track t.id) {
+      <a class="ligne d-flex justify-content-between align-items-center gap-2" [routerLink]="['/traitements', t.id]">
+        <span>
+          {{ auth.isPatient() ? annuaire.nomMedecin(t.medecinId) : annuaire.nomPatient(t.patientId) }}
+          <span class="texte-doux">· du {{ t.dateDebut | date: 'd MMM' }} au {{ t.dateFin | date: 'd MMM y' }}</span>
+        </span>
+        <app-status-badge [statut]="t.statut" />
+      </a>
+    }
+  </div>
+}

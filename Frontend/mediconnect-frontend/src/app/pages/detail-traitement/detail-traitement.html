@@ -1,0 +1,154 @@
+<app-page-title
+  [titre]="auth.isPatient() ? 'Mon traitement' : 'Détail du traitement'"
+  icone="bi-clipboard2-pulse"
+  couleur="ic-violet"
+  retourUrl="/traitements"
+  [retourLibelle]="auth.isPatient() ? 'Mes traitements' : 'Traitements'"
+/>
+@if (auth.estAdmin()) {
+  <button class="btn btn-mc-light btn-sm mb-3" (click)="retour()"><i class="bi bi-arrow-left"></i> Traitements</button>
+}
+
+@if (erreur()) {
+  <div class="alert alert-danger alert-dismissible">
+    {{ erreur() }}
+    <button type="button" class="btn-close" (click)="erreur.set('')"></button>
+  </div>
+}
+@if (message()) {
+  <div class="alert alert-success alert-dismissible">
+    <i class="bi bi-check-circle me-1"></i> {{ message() }}
+    <button type="button" class="btn-close" (click)="message.set('')"></button>
+  </div>
+}
+
+@if (traitement(); as t) {
+  <div class="mc-card mb-4">
+    <div class="d-flex flex-wrap align-items-center gap-4">
+      <div class="flex-grow-1">
+        <h2 class="h5 fw-semibold mb-1">
+          {{ auth.isPatient() ? 'Prescrit par ' + annuaire.nomMedecin(t.medecinId) : annuaire.nomPatient(t.patientId) }}
+          <app-status-badge [statut]="t.statut" />
+        </h2>
+        <p class="texte-doux mb-0">
+          @if (!auth.isPatient()) {
+            {{ annuaire.nomMedecin(t.medecinId) }} ·
+          }
+          Du {{ t.dateDebut | date: 'd MMMM y' }}
+          @if (t.dateFin) {
+            au {{ t.dateFin | date: 'd MMMM y' }}
+          }
+        </p>
+      </div>
+      <div class="d-flex gap-4 text-center align-items-center">
+        <div><div class="fs-3 fw-semibold text-success">{{ statistiques().confirmees }}</div><small class="texte-doux">prises</small></div>
+        <div><div class="fs-3 fw-semibold text-danger">{{ statistiques().oubliees }}</div><small class="texte-doux">oubliées</small></div>
+        @if (statistiques().taux !== null) {
+          <div class="text-center">
+            <div class="jauge" [style.--valeur]="statistiques().taux"><span>{{ statistiques().taux }}%</span></div>
+            <small class="texte-doux">bien pris</small>
+          </div>
+        }
+      </div>
+    </div>
+    @if (estMedecin() && t.statut === 'EN_COURS') {
+      <div class="d-flex gap-2 mt-3">
+        <button class="btn btn-mc-light btn-sm" (click)="changerStatutTraitement('TERMINE')"><i class="bi bi-check2-all"></i> Terminer le traitement</button>
+        <button class="btn btn-outline-danger btn-sm rounded-3" (click)="changerStatutTraitement('ANNULE')">Annuler</button>
+      </div>
+    }
+  </div>
+}
+
+<h2 class="h5 fw-semibold mb-3">Médicaments</h2>
+<div class="row row-cols-1 row-cols-lg-2 g-3">
+  @for (p of prescriptions(); track p.id; let i = $index) {
+    <div class="col">
+      <div class="mc-card h-100" [style.animation-delay.ms]="i * 70">
+        <div class="d-flex gap-3 align-items-start mb-3">
+          <span class="mc-icone petite ic-bleu"><i class="bi bi-capsule-pill"></i></span>
+          <div>
+            <div class="fw-semibold">{{ p.medicament ? p.medicament.nom + ' ' + p.medicament.dosage : 'Médicament prescrit' }}</div>
+            <div class="texte-doux small">{{ p.posologie }}</div>
+            <div class="d-flex flex-wrap gap-1 mt-1">
+              <span class="mc-pastille p-info">{{ p.frequenceParJour }} fois par jour</span>
+              @if (p.heuresPrise) {
+                <span class="mc-pastille p-neutre"><i class="bi bi-clock"></i> {{ p.heuresPrise.split(',').join(' · ') }}</span>
+              }
+            </div>
+          </div>
+        </div>
+
+        <div class="sous-titre">Aujourd’hui</div>
+        @for (prise of priseDuJour(p.id!); track prise.id) {
+          <div class="prise d-flex align-items-center gap-2 flex-wrap">
+            <span class="heure">{{ prise.datePrevue | date: 'HH:mm' }}</span>
+            <span class="flex-grow-1"></span>
+            @if (prise.statut === 'PREVUE' && peutModifierPrise()) {
+              <button class="btn btn-mc btn-sm" (click)="marquerPrise(p.id!, prise, 'CONFIRMEE')"><i class="bi bi-check2"></i> C’est fait</button>
+              <button class="btn btn-mc-light btn-sm" (click)="marquerPrise(p.id!, prise, 'OUBLIEE')">Oubliée</button>
+            } @else {
+              <app-status-badge [statut]="prise.statut" />
+            }
+          </div>
+        } @empty {
+          <p class="texte-doux small mb-2">Aucune prise aujourd’hui.</p>
+        }
+
+        @if (prochaines(p.id!).length > 0) {
+          <div class="sous-titre mt-3">Prochaines prises</div>
+          @for (prise of prochaines(p.id!); track prise.id) {
+            <div class="prise d-flex align-items-center gap-2">
+              <span class="text-capitalize flex-grow-1">{{ prise.datePrevue | date: 'EEEE d MMM, HH:mm' }}</span>
+              <app-status-badge [statut]="prise.statut" />
+            </div>
+          }
+        }
+
+        @if (passees(p.id!).length > 0) {
+          <button class="btn btn-link btn-sm px-0 mt-2 texte-doux" (click)="historiqueOuvert.set(historiqueOuvert() === p.id ? null : p.id!)">
+            <i [class]="historiqueOuvert() === p.id ? 'bi bi-chevron-up' : 'bi bi-clock-history'"></i>
+            {{ historiqueOuvert() === p.id ? 'Masquer l’historique' : 'Voir l’historique (' + passees(p.id!).length + ')' }}
+          </button>
+          @if (historiqueOuvert() === p.id) {
+            @for (prise of passees(p.id!).slice(0, 10); track prise.id) {
+              <div class="prise d-flex align-items-center gap-2">
+                <span class="text-capitalize flex-grow-1 texte-doux">{{ prise.datePrevue | date: 'EEEE d MMM, HH:mm' }}</span>
+                <app-status-badge [statut]="prise.statut" />
+              </div>
+            }
+          }
+        }
+      </div>
+    </div>
+  } @empty {
+    <div class="col-12"><div class="mc-card mc-vide"><i class="bi bi-capsule"></i>Aucun médicament prescrit pour le moment.</div></div>
+  }
+</div>
+
+@if (estMedecin()) {
+  <form class="mc-card mt-4" (ngSubmit)="ajouterPrescription()">
+    <h2 class="h5 fw-semibold mb-1"><i class="bi bi-plus-circle text-primary"></i> Ajouter un médicament</h2>
+    <p class="texte-doux small mb-3">Les prises sont créées automatiquement chaque jour du traitement, aux heures indiquées.</p>
+    <div class="row g-3">
+      <div class="col-md-4">
+        <label class="form-label small" for="medicament">Médicament</label>
+        <select id="medicament" name="medicament" class="form-select" [(ngModel)]="nouvellePrescription.medicamentId" required>
+          <option [ngValue]="0" disabled>Choisir...</option>
+          @for (m of medicaments(); track m.id) {
+            <option [ngValue]="m.id">{{ m.nom }} {{ m.dosage }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-md-5">
+        <label class="form-label small" for="posologie">Posologie</label>
+        <input id="posologie" name="posologie" class="form-control" placeholder="1 comprimé après le repas" [(ngModel)]="nouvellePrescription.posologie" required />
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small" for="heures">Heures de prise</label>
+        <input id="heures" name="heures" class="form-control" placeholder="08:00,20:00" [(ngModel)]="nouvellePrescription.heuresPrise" />
+      </div>
+    </div>
+    <button class="btn btn-mc mt-3" type="submit" [disabled]="!nouvellePrescription.medicamentId || !nouvellePrescription.posologie">Ajouter</button>
+  </form>
+}

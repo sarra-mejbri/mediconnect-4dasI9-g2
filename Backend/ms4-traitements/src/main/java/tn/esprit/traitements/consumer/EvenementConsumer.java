@@ -10,6 +10,8 @@ import tn.esprit.traitements.enums.TypeRappel;
 import tn.esprit.traitements.service.RappelService;
 
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 
 /**
  * Communication asynchrone : MS4 ecoute les evenements de MS2 et MS3 (consumer)
@@ -20,6 +22,10 @@ public class EvenementConsumer {
 
     private final RappelService rappelService;
     private final ObjectMapper objectMapper = new ObjectMapper();
+
+    /** Ex : "lundi 28 décembre à 09:00" */
+    private static final DateTimeFormatter DATE_LISIBLE =
+            DateTimeFormatter.ofPattern("EEEE d MMMM 'à' HH:mm", Locale.FRENCH);
 
     public EvenementConsumer(RappelService rappelService) {
         this.rappelService = rappelService;
@@ -32,8 +38,8 @@ public class EvenementConsumer {
         try {
             JsonNode json = objectMapper.readTree(message);
             creerRappel(json.path("patientId").asText(), TypeRappel.RESULTAT,
-                    "Votre resultat d'analyse (demande n " + json.path("demandeId").asText()
-                            + ") est disponible : " + json.path("interpretation").asText());
+                    "Votre résultat d'analyse est disponible : "
+                            + interpretationLisible(json.path("interpretation").asText()));
         } catch (Exception e) {
             System.out.println("Message ignore (format invalide) : " + e.getMessage());
         }
@@ -46,8 +52,8 @@ public class EvenementConsumer {
         try {
             JsonNode json = objectMapper.readTree(message);
             creerRappel(json.path("patientId").asText(), TypeRappel.RENDEZ_VOUS,
-                    "Rendez-vous n " + json.path("rdvId").asText() + " confirme le "
-                            + json.path("debut").asText() + ". Pensez a apporter votre traitement en cours.");
+                    "Votre rendez-vous du " + dateLisible(json.path("debut").asText())
+                            + " est confirmé. Pensez à apporter votre traitement en cours.");
         } catch (Exception e) {
             System.out.println("Message ignore (format invalide) : " + e.getMessage());
         }
@@ -60,10 +66,28 @@ public class EvenementConsumer {
         try {
             JsonNode json = objectMapper.readTree(message);
             creerRappel(json.path("patientId").asText(), TypeRappel.RENDEZ_VOUS,
-                    "Votre rendez-vous n " + json.path("rdvId").asText()
-                            + " a ete annule. Continuez votre traitement en cours.");
+                    "Votre rendez-vous a été annulé. Continuez votre traitement en cours"
+                            + " et reprenez rendez-vous si besoin.");
         } catch (Exception e) {
             System.out.println("Message ignore (format invalide) : " + e.getMessage());
+        }
+    }
+
+    /** Message compréhensible par le patient (pas de code technique) */
+    private String interpretationLisible(String interpretation) {
+        return switch (interpretation) {
+            case "NORMAL" -> "le résultat est normal.";
+            case "ANORMAL" -> "certaines valeurs sont à surveiller, parlez-en à votre médecin.";
+            case "CRITIQUE" -> "contactez rapidement votre médecin.";
+            default -> "consultez-le dans votre espace.";
+        };
+    }
+
+    private String dateLisible(String dateIso) {
+        try {
+            return LocalDateTime.parse(dateIso).format(DATE_LISIBLE);
+        } catch (Exception e) {
+            return "prochainement prévu";
         }
     }
 

@@ -1,0 +1,225 @@
+<app-page-title
+  titre="Prévisions"
+  sousTitre="Anticipez les ruptures de stock, l’occupation des lits et le suivi des traitements."
+  icone="bi-graph-up-arrow"
+  couleur="ic-ambre"
+/>
+
+@if (erreur()) {
+  <div class="alert alert-danger alert-dismissible">
+    {{ erreur() }}
+    <button type="button" class="btn-close" (click)="erreur.set('')"></button>
+  </div>
+}
+@if (message()) {
+  <div class="alert alert-success alert-dismissible">
+    <i class="bi bi-check-circle me-1"></i> {{ message() }}
+    <button type="button" class="btn-close" (click)="message.set('')"></button>
+  </div>
+}
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+  <ul class="nav mc-onglets gap-2 mb-0">
+    <li class="nav-item">
+      <button class="nav-link" [class.active]="onglet() === 'ruptures'" (click)="onglet.set('ruptures')">
+        Risques de rupture
+        @if (nbRisqueEleve() > 0) {
+          <span class="badge rounded-pill text-bg-danger ms-1">{{ nbRisqueEleve() }}</span>
+        }
+      </button>
+    </li>
+    <li class="nav-item"><button class="nav-link" [class.active]="onglet() === 'reappro'" (click)="onglet.set('reappro')">À commander</button></li>
+    <li class="nav-item"><button class="nav-link" [class.active]="onglet() === 'chambres'" (click)="onglet.set('chambres')">Occupation des lits</button></li>
+    <li class="nav-item"><button class="nav-link" [class.active]="onglet() === 'observance'" (click)="onglet.set('observance')">Suivi des traitements</button></li>
+  </ul>
+  <div class="d-flex gap-2">
+    @if (auth.estAdmin()) {
+      <button class="btn btn-mc-light btn-sm" (click)="genererDemo()" [disabled]="chargement()">
+        @if (chargement()) {
+          <span class="spinner-border spinner-border-sm me-1"></span>
+        }
+        Générer un historique de démo
+      </button>
+    }
+    <button class="btn btn-mc-light btn-sm" (click)="chargerTout()" title="Actualiser"><i class="bi bi-arrow-clockwise"></i></button>
+  </div>
+</div>
+
+@switch (onglet()) {
+  @case ('ruptures') {
+    <div class="row g-3 mb-3">
+      <div class="col-6 col-md-3">
+        <button class="resume r-eleve w-100" [class.actif]="filtreRisque() === 'ELEVE'" (click)="filtreRisque.set(filtreRisque() === 'ELEVE' ? '' : 'ELEVE')">
+          <span class="fs-3 fw-semibold">{{ compte()['ELEVE'] }}</span><span>risque élevé</span>
+        </button>
+      </div>
+      <div class="col-6 col-md-3">
+        <button class="resume r-moyen w-100" [class.actif]="filtreRisque() === 'MOYEN'" (click)="filtreRisque.set(filtreRisque() === 'MOYEN' ? '' : 'MOYEN')">
+          <span class="fs-3 fw-semibold">{{ compte()['MOYEN'] }}</span><span>risque moyen</span>
+        </button>
+      </div>
+      <div class="col-6 col-md-3">
+        <button class="resume r-faible w-100" [class.actif]="filtreRisque() === 'FAIBLE'" (click)="filtreRisque.set(filtreRisque() === 'FAIBLE' ? '' : 'FAIBLE')">
+          <span class="fs-3 fw-semibold">{{ compte()['FAIBLE'] }}</span><span>risque faible</span>
+        </button>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="resume r-neutre w-100">
+          <span class="fs-3 fw-semibold">{{ compte()['INCONNU'] }}</span><span>stock non renseigné</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="mc-card">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+        <span class="texte-doux small">Besoin estimé pour les 7 prochains jours, comparé au stock actuel.</span>
+        <div class="form-check form-switch mb-0">
+          <input class="form-check-input" type="checkbox" id="inconnus" [checked]="afficherInconnus()" (change)="afficherInconnus.set(!afficherInconnus())" />
+          <label class="form-check-label small" for="inconnus">Afficher les stocks non renseignés</label>
+        </div>
+      </div>
+      <div class="table-responsive">
+        <table class="table mc-table align-middle">
+          <thead>
+            <tr><th>Médicament</th><th>Pharmacie</th><th class="text-end">En stock</th><th class="text-end">Besoin 7 j</th><th style="width: 22%">Risque de manquer</th></tr>
+          </thead>
+          <tbody>
+            @for (p of lignesRupture(); track p.pharmacieId + '-' + p.medicamentId) {
+              <tr>
+                <td class="fw-semibold">{{ nomMedicament(p.medicamentId) }}</td>
+                <td class="texte-doux">{{ nomPharmacie(p.pharmacieId) }}</td>
+                <td class="text-end">{{ p.stockConnu ?? '—' }}</td>
+                <td class="text-end">{{ arrondi(p.demandePrevue) }}</td>
+                <td>
+                  <div class="d-flex align-items-center gap-2">
+                    @if (p.probabiliteRupture !== null) {
+                      <div class="progress barre flex-grow-1">
+                        <div [class]="'progress-bar ' + (p.risqueRupture === 'ELEVE' ? 'bg-danger' : p.risqueRupture === 'MOYEN' ? 'bg-warning' : 'bg-success')" [style.width.%]="p.probabiliteRupture * 100"></div>
+                      </div>
+                    }
+                    <app-status-badge [statut]="p.risqueRupture" />
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="5" class="mc-vide">Aucun produit pour ce filtre.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+
+  @case ('reappro') {
+    <div class="mc-card">
+      <select class="form-select w-auto mb-3" name="pharmacieReappro" [ngModel]="pharmacieReappro()" (ngModelChange)="pharmacieReappro.set($event); chargerReappro()">
+        <option [ngValue]="null" disabled>Choisir une pharmacie</option>
+        @for (p of pharmacies(); track p.id) {
+          <option [ngValue]="p.id">{{ p.nom }}</option>
+        }
+      </select>
+      @if (pharmacieReappro()) {
+        @for (r of reappro(); track r.medicamentId) {
+          <div class="ligne d-flex align-items-center gap-3 flex-wrap">
+            <span class="mc-icone petite ic-ambre"><i class="bi bi-box-seam"></i></span>
+            <div class="flex-grow-1">
+              <div class="fw-semibold">{{ nomMedicament(r.medicamentId) }}</div>
+              <div class="texte-doux small">En stock : {{ r.stockActuel }} · besoin prévu : {{ r.demandePrevue | number: '1.0-0' }}</div>
+            </div>
+            <span class="commande">Commander {{ r.quantiteACommander }}</span>
+          </div>
+        } @empty {
+          <div class="mc-vide"><i class="bi bi-check2-circle text-success"></i>Rien à commander, les stocks suffisent.</div>
+        }
+      } @else {
+        <p class="texte-doux mb-0">Choisissez une pharmacie pour voir les quantités à commander cette semaine.</p>
+      }
+    </div>
+  }
+
+  @case ('chambres') {
+    @if (chambres(); as c) {
+      <div class="row g-3 mb-3">
+        <div class="col-sm-6">
+          <div class="mc-card d-flex align-items-center gap-3">
+            <span class="mc-icone petite ic-bleu"><i class="bi bi-hospital"></i></span>
+            <div><div class="fs-4 fw-semibold">{{ c.occupationActuelle }} / {{ c.capacite }}</div><div class="texte-doux small">lits occupés aujourd’hui</div></div>
+          </div>
+        </div>
+        <div class="col-sm-6">
+          <div class="mc-card d-flex align-items-center gap-3">
+            <span class="mc-icone petite ic-ambre"><i class="bi bi-graph-up-arrow"></i></span>
+            <div><div class="fs-4 fw-semibold">{{ pic() }} %</div><div class="texte-doux small">occupation maximale prévue cette semaine</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="mc-card">
+        <div class="d-flex justify-content-between flex-wrap gap-2 mb-3">
+          <h2 class="h6 fw-semibold mb-0">Occupation prévue sur 7 jours</h2>
+          <div class="d-flex gap-3 small texte-doux">
+            <span><span class="pastille-legende" style="background:#85b7eb"></span> normale</span>
+            <span><span class="pastille-legende" style="background:#ef9f27"></span> chargée (≥ 80 %)</span>
+            <span><span class="pastille-legende" style="background:#e24b4a"></span> saturée (≥ 90 %)</span>
+          </div>
+        </div>
+        <div class="graphe">
+          <div class="seuil" style="bottom: 90%"><span>90 %</span></div>
+          @for (j of c.jours; track j.date; let i = $index) {
+            <div class="colonne">
+              <span class="valeur">{{ j.tauxOccupation }}%</span>
+              <div [class]="'baton ' + couleurBaton(j.tauxOccupation)" [style.height.%]="j.tauxOccupation" [style.animation-delay.ms]="i * 80"></div>
+            </div>
+          }
+        </div>
+        <div class="d-flex gap-2 mt-2">
+          @for (j of c.jours; track j.date) {
+            <div class="flex-fill text-center">
+              <div class="small fw-semibold text-capitalize">{{ j.date | date: 'EEE d' }}</div>
+              <div class="texte-doux petit">+{{ arrondi(j.admissionsPrevues) }} / −{{ arrondi(j.sortiesPrevues) }}</div>
+            </div>
+          }
+        </div>
+        <p class="texte-doux small mt-3 mb-0">+ entrées prévues / − sorties prévues chaque jour.</p>
+      </div>
+    } @else {
+      <div class="mc-card mc-vide"><i class="bi bi-hospital"></i>Prévision indisponible pour le moment.</div>
+    }
+  }
+
+  @case ('observance') {
+    <div class="mc-card">
+      <form class="d-flex gap-2 mb-3" (ngSubmit)="chargerObservance()">
+        <select class="form-select w-auto" name="patientObservance" [(ngModel)]="patientObservance">
+          @for (p of annuaire.patients; track p.code) {
+            <option [value]="p.code">{{ p.nom }}</option>
+          }
+        </select>
+        <button class="btn btn-mc" type="submit">Voir</button>
+      </form>
+      @if (observance(); as o) {
+        <div class="row g-4 align-items-center">
+          <div class="col-md-4 text-center">
+            <div class="jauge mx-auto" [style.--valeur]="o.tauxObservance ?? 0">
+              <span>{{ o.tauxObservance ?? '—' }}{{ o.tauxObservance !== null ? '%' : '' }}</span>
+            </div>
+            <div class="mt-2 fw-semibold">Médicaments bien pris</div>
+            <div class="texte-doux small">{{ o.prisesConfirmees }} prises · {{ o.prisesOubliees }} oublis</div>
+          </div>
+          <div class="col-md-8">
+            <h3 class="h6 fw-semibold">Risque d’oubli demain</h3>
+            @for (h of o.risqueOubliDemainParHeure | keyvalue: ordreOriginal; track h.key) {
+              <div class="d-flex align-items-center gap-2 mb-1">
+                <span class="heure small">{{ h.key }}</span>
+                <div class="progress flex-grow-1 barre">
+                  <div [class]="'progress-bar ' + (h.value >= 0.3 ? 'bg-danger' : 'bg-info')" [style.width.%]="h.value * 100"></div>
+                </div>
+                <span class="small">{{ h.value | percent: '1.0-0' }}</span>
+              </div>
+            }
+            <div class="conseil mt-3"><i class="bi bi-lightbulb"></i> {{ o.recommandation }}</div>
+          </div>
+        </div>
+      }
+    </div>
+  }
+}
