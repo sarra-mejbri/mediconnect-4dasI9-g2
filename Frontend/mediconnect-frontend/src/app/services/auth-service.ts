@@ -1,77 +1,66 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
-import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
-import { Router } from '@angular/router';
-import { Observable, map, tap } from 'rxjs';
+import { Injectable, inject } from '@angular/core';
+import Keycloak from 'keycloak-js';
 
-// Meme requete que dans Postman, mais avec le client PUBLIC du front (pas de secret dans le navigateur).
-// L'URL passe par le proxy Angular (dev) ou par nginx (Docker) -> Keycloak.
-const TOKEN_URL = '/realms/mediconnect/protocol/openid-connect/token';
-const CLIENT_ID = 'mediconnect-frontend';
-const GATEWAY_CLIENT = 'mediconnect-gateway'; // client qui porte les roles (resource_access)
-const STORAGE_KEY = 'mediconnect_token';
+const GATEWAY_CLIENT = 'mediconnect-gateway'; // client Keycloak qui porte les roles (resource_access)
 
-interface TokenResponse {
-  access_token: string;
-  expires_in: number;
-}
-
-interface JwtPayload {
-  exp: number;
+interface Profil {
   preferred_username?: string;
   given_name?: string;
   resource_access?: Record<string, { roles: string[] }>;
 }
 
+// Informations de l'utilisateur connecte, lues dans le token Keycloak.
+// La connexion se fait sur la page de Keycloak (voir app.config.ts).
 @Injectable({
   providedIn: 'root',
 })
 export class AuthService {
-  private http = inject(HttpClient);
-  private router = inject(Router);
+  private keycloak = inject(Keycloak);
 
-  private token = signal<string | null>(localStorage.getItem(STORAGE_KEY));
-  private payload = computed(() => this.decoder(this.token()));
-
-  username = computed(() => this.payload()?.preferred_username ?? '');
-  prenom = computed(() => this.payload()?.given_name ?? this.username());
-  roles = computed<string[]>(() => this.payload()?.resource_access?.[GATEWAY_CLIENT]?.roles ?? []);
-  role = computed(() => this.roles()[0] ?? '');
-
-  // Convention de demo : patient1 -> P001, medecin2 -> M002 (identifiants utilises dans les data.sql)
-  patientId = computed(() => this.identifiant('patient', 'P'));
-  medecinId = computed(() => this.identifiant('medecin', 'M') || 'M001');
-
-  login(username: string, password: string): Observable<void> {
-    const body = new HttpParams()
-      .set('grant_type', 'password')
-      .set('client_id', CLIENT_ID)
-      .set('username', username)
-      .set('password', password);
-    const headers = new HttpHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' });
-
-    return this.http.post<TokenResponse>(TOKEN_URL, body.toString(), { headers }).pipe(
-      tap((reponse) => {
-        localStorage.setItem(STORAGE_KEY, reponse.access_token);
-        this.token.set(reponse.access_token);
-      }),
-      map(() => undefined),
-    );
+  private profil(): Profil {
+    return (this.keycloak.tokenParsed ?? {}) as Profil;
   }
 
-  logout(sessionExpiree = false): void {
-    localStorage.removeItem(STORAGE_KEY);
-    this.token.set(null);
-    this.router.navigate(['/login'], { queryParams: sessionExpiree ? { expiree: 1 } : {} });
+  username(): string {
+    return this.profil().preferred_username ?? '';
+  }
+
+  prenom(): string {
+    return this.profil().given_name || this.username();
+  }
+
+  roles(): string[] {
+    return this.profil().resource_access?.[GATEWAY_CLIENT]?.roles ?? [];
+  }
+
+  role(): string {
+    return this.estAdmin() ? 'ADMIN' : (this.roles()[0] ?? '');
+  }
+
+  // Convention de demo : patient1 -> P001, medecin2 -> M002 (identifiants utilises dans les data.sql)
+  patientId(): string {
+    return this.identifiant('patient', 'P');
+  }
+
+  medecinId(): string {
+    return this.identifiant('medecin', 'M') || 'M001';
   }
 
   getToken(): string | null {
-    return this.token();
+    return this.keycloak.token ?? null;
   }
 
-  // Methode (et non computed) : l'expiration depend de l'heure actuelle
   isLoggedIn(): boolean {
-    const payload = this.payload();
-    return !!payload && payload.exp * 1000 > Date.now();
+    return !!this.keycloak.authenticated;
+  }
+
+  login(): void {
+    this.keycloak.login();
+  }
+
+  // Deconnexion Keycloak puis retour sur l'application (donc sur la page de connexion)
+  logout(): void {
+    this.keycloak.logout({ redirectUri: window.location.origin });
   }
 
   hasRole(...roles: string[]): boolean {
@@ -80,6 +69,10 @@ export class AuthService {
 
   estAdmin(): boolean {
     return this.hasRole('ADMIN');
+  }
+
+  isPatient(): boolean {
+    return this.hasRole('PATIENT') && !this.estAdmin();
   }
 
   // Libelle du role pour l'affichage
@@ -94,22 +87,8 @@ export class AuthService {
     return libelles[this.role()] ?? '';
   }
 
-  isPatient(): boolean {
-    return this.hasRole('PATIENT') && !this.hasRole('ADMIN');
-  }
-
   private identifiant(prefixeUser: string, prefixeId: string): string {
     const match = this.username().match(new RegExp('^' + prefixeUser + '(\\d+)$'));
     return match ? prefixeId + match[1].padStart(3, '0') : '';
-  }
-
-  private decoder(token: string | null): JwtPayload | null {
-    if (!token) return null;
-    try {
-      const base64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-      return JSON.parse(atob(base64)) as JwtPayload;
-    } catch {
-      return null;
-    }
   }
 }

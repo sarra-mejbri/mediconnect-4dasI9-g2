@@ -9,11 +9,11 @@ Projet Angular 21 du mini-projet AWD (4DASI9, groupe 2). Respecter le format du 
 - Style : **Bootstrap 5** + **Bootstrap Icons** (importés dans `src/styles.css`). Réutiliser les classes du thème : `mc-card`, `mc-card-lien`, `mc-icone`, `mc-pastille`, `btn-mc`, `mc-avatar`, `mc-vide`.
 - Langage simple pour le grand public : jamais d'identifiants techniques (P001, M001, #12, noms de microservices) à l'écran. Utiliser `AnnuaireService` (noms des patients/médecins) et les noms renvoyés par MS1 (médicaments, pharmacies).
 - Mise en page : `layout/shell` (menu latéral pour l'ADMIN, fond illustré + cartes animées pour les autres rôles). Chaque page commence par `<app-page-title>`.
-- Dossiers : `models/` (classes), `services/` (HttpClient), `pages/`, `components/`, `layout/`, `guards/`, `interceptors/`.
+- Dossiers : `models/` (classes), `services/` (HttpClient), `pages/`, `components/`, `layout/`, `guards/`.
 
 ## Règles d'architecture
 - Tous les appels passent par l'**API Gateway** avec des URL relatives `/api/...` (proxy `proxy.conf.json` en dev, nginx dans Docker). Ne jamais appeler un microservice directement (8081–8087).
-- Authentification : `AuthService` récupère le token Keycloak (client public `mediconnect-frontend`), `authInterceptor` ajoute le `Bearer`. Rôles lus dans `resource_access.mediconnect-gateway.roles` : PATIENT, MEDECIN, PHARMACIEN, LABORANTIN, ADMIN.
+- Authentification : `keycloak-angular` (`provideKeycloak` dans `app.config.ts`) redirige vers la page de connexion Keycloak (client public `mediconnect-frontend`, PKCE) ; `includeBearerTokenInterceptor` ajoute le `Bearer` aux appels `/api/...` ; `AuthService` lit le profil et les rôles dans le token. Rôles lus dans `resource_access.mediconnect-gateway.roles` : PATIENT, MEDECIN, PHARMACIEN, LABORANTIN, ADMIN.
 - Ne pas modifier le backend (`Backend/`) ni le `docker-compose.yml` depuis ce projet.
 - Ne pas inventer d'endpoints ni de champs : utiliser uniquement ceux ci-dessous (voir aussi `Documentation/Communication.md`).
 

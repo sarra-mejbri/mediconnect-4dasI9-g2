@@ -29,13 +29,13 @@
   "sslRequired": "external",
   "registrationAllowed": false,
   "registrationEmailAsUsername": false,
-  "rememberMe": false,
+  "rememberMe": true,
   "verifyEmail": false,
   "loginWithEmailAllowed": true,
   "duplicateEmailsAllowed": false,
   "resetPasswordAllowed": false,
   "editUsernameAllowed": false,
-  "bruteForceProtected": false,
+  "bruteForceProtected": true,
   "permanentLockout": false,
   "maxTemporaryLockouts": 0,
   "bruteForceStrategy": "MULTIPLE",
@@ -999,21 +999,25 @@
     {
       "clientId": "mediconnect-frontend",
       "name": "MediConnect Frontend (Angular)",
-      "description": "Client public du front Angular : connexion par mot de passe, sans secret",
+      "description": "Client public du front Angular : connexion par la page Keycloak (Authorization Code + PKCE)",
       "enabled": true,
       "publicClient": true,
       "protocol": "openid-connect",
-      "standardFlowEnabled": false,
+      "standardFlowEnabled": true,
       "implicitFlowEnabled": false,
-      "directAccessGrantsEnabled": true,
+      "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": false,
       "fullScopeAllowed": true,
-      "redirectUris": [],
+      "redirectUris": [
+        "http://localhost:4200/*"
+      ],
       "webOrigins": [
         "http://localhost:4200"
       ],
       "attributes": {
-        "access.token.lifespan": "1800"
+        "access.token.lifespan": "1800",
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:4200/*"
       },
       "defaultClientScopes": [
         "web-origins",
@@ -1029,7 +1033,9 @@
         "offline_access",
         "organization",
         "microprofile-jwt"
-      ]
+      ],
+      "rootUrl": "http://localhost:4200",
+      "baseUrl": "/"
     },
     {
       "id": "83f2d014-c097-496f-ae62-10b6db6e98cf",
@@ -2050,7 +2056,7 @@
       }
     ]
   },
-  "internationalizationEnabled": false,
+  "internationalizationEnabled": true,
   "authenticationFlows": [
     {
       "id": "b3404c32-3d28-4c43-aa4a-b10fbbd0cceb",
@@ -2901,5 +2907,12 @@
   },
   "clientPolicies": {
     "policies": []
-  }
+  },
+  "loginTheme": "mediconnect",
+  "displayName": "MediConnect",
+  "supportedLocales": [
+    "fr",
+    "en"
+  ],
+  "defaultLocale": "fr"
 }

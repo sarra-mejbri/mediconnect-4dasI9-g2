@@ -9,7 +9,7 @@ Prérequis : le backend tourne (`docker compose up -d` à la racine, ou les serv
 npm install
 ng serve
 ```
-Ouvrir http://localhost:4200. Le fichier `proxy.conf.json` redirige `/api` vers la Gateway et `/realms` vers Keycloak, ce qui évite les problèmes de CORS.
+Ouvrir http://localhost:4200 : l'application redirige vers la page de connexion Keycloak (thème MediConnect, `Documentation/keycloak/themes`), puis revient connectée. Le fichier `proxy.conf.json` redirige `/api` vers la Gateway.
 
 Comptes de démonstration (mot de passe = identifiant) : `patient1`, `medecin1`, `pharmacien1`, `laborantin1`, `admin1`.
 Convention de démo : `patient1` correspond au patient `P001` et `medecin1` au médecin `M001`.
@@ -32,4 +32,4 @@ Marquer une prise « confirmée » ou « oubliée » (page Traitements) déclenc
 ng build
 docker build -t sarra101/mediconnect-frontend:1.0 .
 ```
-L'image nginx sert le front et redirige `/api` vers `gateway:8080` et `/realms` vers `keycloak:8080`. Dans le `docker-compose.yml` racine, le service s'appelle `frontend` (port 4200).
+L'image nginx sert le front et redirige `/api` vers `gateway:8080`. La connexion se fait directement sur Keycloak (http://localhost:8180). Dans le `docker-compose.yml` racine, le service s'appelle `frontend` (port 4200).

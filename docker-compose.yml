@@ -86,6 +86,7 @@ services:
       - "8180:8080"
     volumes:
       - ./Documentation/keycloak:/opt/keycloak/data/import
+      - ./Documentation/keycloak/themes/mediconnect:/opt/keycloak/themes/mediconnect   # page de connexion MediConnect
 
   eureka-server:
     build: ./Backend/eureka-server

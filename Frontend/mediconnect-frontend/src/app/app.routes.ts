@@ -1,7 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './guards/auth-guard';
 import { Shell } from './layout/shell/shell';
-import { Login } from './pages/login/login';
 import { Home } from './pages/home/home';
 import { Medicaments } from './pages/medicaments/medicaments';
 import { Analyses } from './pages/analyses/analyses';
@@ -14,7 +13,6 @@ import { Predictions } from './pages/predictions/predictions';
 
 // data.roles : roles autorises (sinon tous les utilisateurs connectes)
 export const routes: Routes = [
-  { path: 'login', component: Login },
   {
     // Toutes les pages connectees s'affichent dans le Shell (menu lateral admin / fond illustre)
     path: '',
