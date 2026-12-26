@@ -8,9 +8,12 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import tn.esprit.traitements.dto.TraitementRequest;
+import tn.esprit.traitements.dto.TraitementResponse;
 import tn.esprit.traitements.entity.Traitement;
-import tn.esprit.traitements.service.TraitementService;
+import tn.esprit.traitements.mapper.TraitementMapper;
 import tn.esprit.traitements.security.UtilisateurConnecte;
+import tn.esprit.traitements.service.TraitementService;
 
 import java.net.URI;
 import java.util.List;
@@ -27,36 +30,36 @@ public class TraitementController {
     @Operation(summary = "Créer un traitement")
     @PreAuthorize("hasAnyRole('MEDECIN','ADMIN')")
     @PostMapping
-    public ResponseEntity<Traitement> create(@Valid @RequestBody Traitement t) {
-        Traitement saved = service.create(t);
+    public ResponseEntity<TraitementResponse> create(@Valid @RequestBody TraitementRequest request) {
+        Traitement saved = service.create(TraitementMapper.toEntity(request));
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}").buildAndExpand(saved.getId()).toUri();
-        return ResponseEntity.created(location).body(saved);
+        return ResponseEntity.created(location).body(TraitementMapper.toResponse(saved));
     }
 
     @Operation(summary = "Lister les traitements (filtre optionnel par patient)")
     @PreAuthorize("hasAnyRole('PATIENT','MEDECIN','ADMIN')")
     @GetMapping
-    public List<Traitement> findAll(@RequestParam(required = false) String patientId) {
+    public List<TraitementResponse> findAll(@RequestParam(required = false) String patientId) {
         // Un patient ne voit que ses propres traitements
         if (utilisateur.estPatient()) patientId = utilisateur.patientId();
-        return service.findAll(patientId);
+        return service.findAll(patientId).stream().map(TraitementMapper::toResponse).toList();
     }
 
     @Operation(summary = "Consulter un traitement")
     @PreAuthorize("hasAnyRole('PATIENT','MEDECIN','ADMIN')")
     @GetMapping("/{id}")
-    public Traitement findById(@PathVariable Long id) {
+    public TraitementResponse findById(@PathVariable Long id) {
         Traitement t = service.findById(id);
         utilisateur.verifierAcces(t.getPatientId());
-        return t;
+        return TraitementMapper.toResponse(t);
     }
 
     @Operation(summary = "Modifier un traitement")
     @PreAuthorize("hasAnyRole('MEDECIN','ADMIN')")
     @PutMapping("/{id}")
-    public Traitement update(@PathVariable Long id, @Valid @RequestBody Traitement t) {
-        return service.update(id, t);
+    public TraitementResponse update(@PathVariable Long id, @Valid @RequestBody TraitementRequest request) {
+        return TraitementMapper.toResponse(service.update(id, TraitementMapper.toEntity(request)));
     }
 
     @Operation(summary = "Supprimer un traitement (et ses prescriptions / prises)")
