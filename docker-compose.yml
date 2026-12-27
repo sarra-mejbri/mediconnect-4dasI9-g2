@@ -205,10 +205,14 @@ services:
       - "8086:8086"
     depends_on:
       postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
       config-server: { condition: service_started }
     environment:
       <<: *spring
       MS6_DB_URL: jdbc:postgresql://postgres:5432/ms6_hospitalisation
+      RABBITMQ_HOST: rabbitmq
+      KEYCLOAK_JWK_URI: http://keycloak:8080/realms/mediconnect/protocol/openid-connect/certs
+      TZ: Africa/Tunis                   # dates des admissions et sorties a l'heure locale
 
   ms7-prediction:
     build: ./Backend/ms7-prediction
