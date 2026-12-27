@@ -1,0 +1,31 @@
+.entete {
+  padding: 1rem 1.25rem;
+  cursor: pointer;
+}
+.entete:hover {
+  background: #f7fafd;
+}
+.detail {
+  border-top: 1px solid var(--mc-bord);
+  padding: 1rem 1.25rem;
+  background: #fbfdff;
+}
+.sortie {
+  background: #eaf3de;
+  color: #27500a;
+  border-radius: 12px;
+  padding: 0.6rem 0.9rem;
+}
+.filtre {
+  border: 1px solid var(--mc-bord);
+  background: #fff;
+  border-radius: 999px;
+  padding: 0.35rem 1rem;
+  color: var(--mc-doux);
+  font-weight: 500;
+}
+.filtre.actif {
+  background: var(--mc-blue);
+  border-color: var(--mc-blue);
+  color: #fff;
+}

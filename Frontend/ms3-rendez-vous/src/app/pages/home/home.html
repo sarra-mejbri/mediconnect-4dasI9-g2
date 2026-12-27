@@ -1,0 +1,158 @@
+@if (auth.estAdmin()) {
+  <!-- ===== Tableau de bord administrateur ===== -->
+  <h1 class="h3 fw-semibold mb-1">Tableau de bord</h1>
+  <p class="texte-doux mb-4">Vue d’ensemble de l’activité de la plateforme.</p>
+
+  <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-4 g-3 mb-4">
+    @for (i of indicateurs(); track i.libelle; let idx = $index) {
+      <div class="col">
+        <a class="mc-card mc-card-lien h-100 d-flex align-items-center gap-3" [routerLink]="i.url" [style.animation-delay.ms]="idx * 70">
+          <span [class]="'mc-icone ' + i.couleur"><i [class]="'bi ' + i.icone"></i></span>
+          <div>
+            <div class="fs-3 fw-semibold lh-1">{{ i.valeur }}</div>
+            <div class="texte-doux small mt-1">{{ i.libelle }}</div>
+          </div>
+        </a>
+      </div>
+    }
+  </div>
+
+  <div class="row g-4">
+    <!-- Ruptures -->
+    <div class="col-lg-7">
+      <div class="mc-card h-100">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="h6 fw-semibold mb-0"><i class="bi bi-exclamation-triangle text-danger"></i> Stocks à surveiller</h2>
+          <a routerLink="/predictions" class="voir">Tout voir <i class="bi bi-arrow-right"></i></a>
+        </div>
+        @for (r of ruptures().slice(0, 5); track r.pharmacieId + '-' + r.medicamentId) {
+          <div class="ligne d-flex align-items-center gap-3">
+            <div class="flex-grow-1">
+              <div class="fw-semibold">{{ nomMedicament(r.medicamentId) }}</div>
+              <div class="texte-doux small">{{ nomPharmacie(r.pharmacieId) }} · stock {{ r.stockConnu }} pour un besoin de {{ r.demandePrevue.toFixed(0) }} sur 7 jours</div>
+            </div>
+            <app-status-badge [statut]="r.risqueRupture" />
+          </div>
+        } @empty {
+          <div class="mc-vide py-3"><i class="bi bi-check2-circle text-success"></i>Aucun risque de rupture.</div>
+        }
+      </div>
+    </div>
+
+    <!-- Lits -->
+    <div class="col-lg-5">
+      <div class="mc-card h-100">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="h6 fw-semibold mb-0"><i class="bi bi-hospital text-primary"></i> Occupation des lits</h2>
+          <a routerLink="/predictions" class="voir">Prévisions <i class="bi bi-arrow-right"></i></a>
+        </div>
+        @if (chambres(); as c) {
+          <div class="d-flex align-items-center gap-4">
+            <div class="anneau" [style.--valeur]="tauxLits() ?? 0"><span>{{ tauxLits() }}%</span></div>
+            <div>
+              <div class="fs-4 fw-semibold">{{ c.occupationActuelle }} / {{ c.capacite }}</div>
+              <div class="texte-doux small">lits occupés aujourd’hui</div>
+            </div>
+          </div>
+          <div class="d-flex align-items-end gap-2 mini-graphe mt-3">
+            @for (j of c.jours; track j.date) {
+              <div class="flex-fill text-center">
+                <div class="mini-barre" [class.alerte]="j.tauxOccupation >= 90" [style.height.%]="j.tauxOccupation"></div>
+                <small class="texte-doux text-capitalize">{{ j.date | date: 'EEE' }}</small>
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="mc-vide py-3">Données indisponibles.</div>
+        }
+      </div>
+    </div>
+
+    <!-- Rendez-vous -->
+    <div class="col-lg-6">
+      <div class="mc-card h-100">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="h6 fw-semibold mb-0"><i class="bi bi-calendar2-week text-success"></i> Prochains rendez-vous</h2>
+          <a routerLink="/rendez-vous" class="voir">Tout voir <i class="bi bi-arrow-right"></i></a>
+        </div>
+        @for (r of rdvAVenir().slice(0, 5); track r.id) {
+          <div class="ligne d-flex align-items-center gap-3">
+            <span class="mc-avatar">{{ annuaire.initiales(annuaire.nomPatient(r.patientId)) }}</span>
+            <div class="flex-grow-1">
+              <div class="fw-semibold">{{ annuaire.nomPatient(r.patientId) }}</div>
+              <div class="texte-doux small">{{ r.nomMedecin }} · {{ r.debut | date: 'EEE d MMM, HH:mm' }}</div>
+            </div>
+            <app-status-badge [statut]="r.statut" />
+          </div>
+        } @empty {
+          <div class="mc-vide py-3">Aucun rendez-vous à venir.</div>
+        }
+      </div>
+    </div>
+
+    <!-- Reservations -->
+    <div class="col-lg-6">
+      <div class="mc-card h-100">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="h6 fw-semibold mb-0"><i class="bi bi-bag-check text-primary"></i> Réservations à préparer</h2>
+          <a routerLink="/medicaments" class="voir">Tout voir <i class="bi bi-arrow-right"></i></a>
+        </div>
+        @for (r of reservationsEnAttente().slice(0, 5); track r.id) {
+          <div class="ligne d-flex align-items-center gap-3">
+            <span class="mc-avatar">{{ annuaire.initiales(annuaire.nomPatient(r.patientId)) }}</span>
+            <div class="flex-grow-1">
+              <div class="fw-semibold">{{ r.quantite }} × {{ r.stock.medicament.nom }}</div>
+              <div class="texte-doux small">{{ annuaire.nomPatient(r.patientId) }} · {{ r.stock.pharmacie.nom }}</div>
+            </div>
+            <small class="texte-doux">{{ r.creeLe | date: 'd MMM' }}</small>
+          </div>
+        } @empty {
+          <div class="mc-vide py-3">Aucune réservation en attente.</div>
+        }
+      </div>
+    </div>
+  </div>
+} @else {
+  <!-- ===== Accueil utilisateurs ===== -->
+  <section class="pt-3 pb-4">
+    <h1 class="display-6 fw-semibold titre">{{ bonjour() }} {{ auth.prenom() }}</h1>
+    <p class="fs-5 sous-titre mb-0">Que souhaitez-vous faire aujourd’hui ?</p>
+  </section>
+
+  @if (auth.isPatient()) {
+    @if (prochainePrise(); as p) {
+      <div class="mc-card rappel d-flex align-items-center gap-3 mb-4 flex-wrap">
+        <span class="mc-icone petite ic-ambre"><i class="bi bi-alarm"></i></span>
+        <div class="flex-grow-1">
+          <div class="fw-semibold">{{ p.medicament }}</div>
+          <div class="texte-doux small">
+            À prendre {{ estAujourdhui(p.prise.datePrevue) ? "aujourd'hui" : 'le ' + (p.prise.datePrevue | date: 'EEEE d MMMM') }}
+            à {{ p.prise.datePrevue | date: 'HH:mm' }}
+          </div>
+        </div>
+        <button class="btn btn-mc" (click)="confirmerPrise(p)"><i class="bi bi-check2"></i> C’est fait</button>
+      </div>
+    } @else if (priseFaite()) {
+      <div class="mc-card rappel d-flex align-items-center gap-3 mb-4">
+        <span class="mc-icone petite ic-vert"><i class="bi bi-check2-circle"></i></span>
+        <div class="fw-semibold">Bravo, votre prise est enregistrée !</div>
+      </div>
+    }
+  }
+
+  @if (erreur()) {
+    <div class="alert alert-danger">{{ erreur() }}</div>
+  }
+
+  <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4">
+    @for (r of mesRaccourcis(); track r.titre; let idx = $index) {
+      <div class="col">
+        <a class="mc-card mc-card-lien h-100 p-4" [routerLink]="r.url" [style.animation-delay.ms]="idx * 80">
+          <span [class]="'mc-icone mb-3 ' + r.couleur"><i [class]="'bi ' + r.icone"></i></span>
+          <h2 class="h5 fw-semibold mb-1">{{ r.titre }}</h2>
+          <p class="texte-doux mb-0">{{ r.texte }}</p>
+        </a>
+      </div>
+    }
+  </div>
+}
