@@ -1,0 +1,84 @@
+<app-page-title
+  titre="Gardes et urgences"
+  sousTitre="Trouvez une pharmacie ouverte ou le service d’urgence le plus proche."
+  icone="bi-hospital"
+  couleur="ic-rouge"
+/>
+
+@if (erreur()) {
+  <div class="alert alert-danger alert-dismissible">
+    {{ erreur() }}
+    <button type="button" class="btn-close" (click)="erreur.set('')"></button>
+  </div>
+}
+
+<!-- Urgences -->
+<div class="mc-card urgences mb-4">
+  <div class="d-flex align-items-center gap-3 mb-3 flex-wrap">
+    <span class="mc-icone petite ic-rouge"><i class="bi bi-telephone-plus"></i></span>
+    <div class="flex-grow-1">
+      <h2 class="h5 fw-semibold mb-0">Urgences les plus proches</h2>
+      <div class="texte-doux small">Où êtes-vous ?</div>
+    </div>
+    <span class="numero"><i class="bi bi-telephone"></i> SAMU : 190</span>
+  </div>
+  <div class="d-flex flex-wrap gap-2 mb-3">
+    @for (z of zones(); track z.id) {
+      <button class="zone" [class.actif]="zoneUrgence()?.id === z.id" (click)="choisirZoneUrgence(z)">
+        <i class="bi bi-geo-alt"></i> {{ z.nom }}
+      </button>
+    }
+  </div>
+  @for (u of urgences(); track u.id; let i = $index) {
+    <div class="ligne d-flex align-items-center gap-3 flex-wrap" [style.animation-delay.ms]="i * 50">
+      <div class="flex-grow-1">
+        <div class="fw-semibold">{{ u.nom }}</div>
+        <div class="texte-doux small">{{ libelleType(u.type) }} · {{ u.adresse }}</div>
+      </div>
+      @if (u.ouvert24h) {
+        <span class="mc-pastille p-succes">Ouvert 24h/24</span>
+      }
+      @if (u.distanceKm !== null) {
+        <span class="mc-pastille p-info">{{ u.distanceKm | number: '1.1-1' }} km</span>
+      }
+      <a class="btn btn-mc btn-sm" [href]="'tel:' + u.telephone"><i class="bi bi-telephone"></i> {{ u.telephone }}</a>
+    </div>
+  } @empty {
+    @if (rechercheFaite()) {
+      <div class="mc-vide">Aucun service d’urgence trouvé à proximité.</div>
+    }
+  }
+</div>
+
+<!-- Pharmacies de garde -->
+<div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+  <h2 class="h5 fw-semibold mb-0">Pharmacies de garde</h2>
+  <div class="d-flex gap-2">
+    <select class="form-select" name="zoneFiltre" [(ngModel)]="zoneFiltre">
+      <option value="">Toutes les zones</option>
+      @for (z of zones(); track z.id) {
+        <option [value]="z.nom">{{ z.nom }}</option>
+      }
+    </select>
+    <input type="date" class="form-control" name="dateFiltre" [(ngModel)]="dateFiltre" />
+  </div>
+</div>
+<div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
+  @for (g of gardesFiltrees(); track g.id; let i = $index) {
+    <div class="col">
+      <div class="mc-card h-100 d-flex gap-3" [style.animation-delay.ms]="i * 50">
+        <div class="date-bloc">
+          <span class="jour">{{ g.date | date: 'd' }}</span>
+          <span class="mois">{{ g.date | date: 'MMM' }}</span>
+        </div>
+        <div>
+          <div class="fw-semibold">{{ nomPharmacie(g.pharmacieId) }}</div>
+          <div class="texte-doux small"><i class="bi bi-geo-alt"></i> {{ g.zone }}, {{ g.ville }}</div>
+          <div class="small mt-1"><i class="bi bi-clock"></i> {{ g.heureDebut.substring(0, 5) }} – {{ g.heureFin.substring(0, 5) }}</div>
+        </div>
+      </div>
+    </div>
+  } @empty {
+    <div class="col-12"><div class="mc-card mc-vide"><i class="bi bi-shop"></i>Aucune pharmacie de garde pour ces critères.</div></div>
+  }
+</div>
