@@ -3,6 +3,7 @@ package com.mediconnect.medicaments.service;
 import com.mediconnect.medicaments.entity.Medicament;
 import com.mediconnect.medicaments.entity.Pharmacie;
 import com.mediconnect.medicaments.entity.Stock;
+import com.mediconnect.medicaments.producer.MedicamentProducer;
 import com.mediconnect.medicaments.repository.MedicamentRepository;
 import com.mediconnect.medicaments.repository.PharmacieRepository;
 import com.mediconnect.medicaments.repository.StockRepository;
@@ -18,15 +19,16 @@ public class StockServiceImpl implements IStockService {
     StockRepository stockRepository;
     PharmacieRepository pharmacieRepository;
     MedicamentRepository medicamentRepository;
+    MedicamentProducer medicamentProducer;
 
     @Override
     public Stock addStock(Stock stock) {
-        return stockRepository.save(stock);
+        return enregistrer(stock);
     }
 
     @Override
     public Stock updateStock(Stock stock) {
-        return stockRepository.save(stock);
+        return enregistrer(stock);
     }
 
     @Override
@@ -52,7 +54,18 @@ public class StockServiceImpl implements IStockService {
         stock.setPharmacie(pharmacie);
         stock.setMedicament(medicament);
 
-        return stockRepository.save(stock);
+        return enregistrer(stock);
+    }
+
+    /** Enregistre le stock et publie StockFaible s'il vient de passer sous son seuil */
+    private Stock enregistrer(Stock stock) {
+        boolean etaitFaible = stock.getId() != null
+                && stockRepository.findById(stock.getId()).map(Stock::estFaible).orElse(false);
+        Stock enregistre = stockRepository.save(stock);
+        if (!etaitFaible && enregistre.estFaible()) {
+            medicamentProducer.envoyerStockFaible(enregistre);
+        }
+        return enregistre;
     }
 
     @Override

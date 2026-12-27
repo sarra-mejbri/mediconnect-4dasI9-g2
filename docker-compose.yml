@@ -131,10 +131,13 @@ services:
       - "8085:8085"
     depends_on:
       mysql: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
       config-server: { condition: service_started }
     environment:
       <<: *spring
       MS1_DB_URL: jdbc:mysql://mysql:3306/mediconnect_ms1?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      RABBITMQ_HOST: rabbitmq
+      KEYCLOAK_JWK_URI: http://keycloak:8080/realms/mediconnect/protocol/openid-connect/certs
 
   ms2-analyses:
     build: ./Backend/ms2-analyses

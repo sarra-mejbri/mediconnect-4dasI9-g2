@@ -39,6 +39,11 @@ public class Stock implements Serializable {
     @ToString.Exclude
     List<Reservation> reservations = new ArrayList<>();
 
+    /** Meme regle que la page Medicaments du front : quantite <= seuil d'alerte */
+    public boolean estFaible() {
+        return quantite <= seuilAlerte;
+    }
+
     @PrePersist
     @PreUpdate
     public void mettreAJourDate() {

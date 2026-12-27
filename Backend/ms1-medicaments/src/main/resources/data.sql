@@ -14,7 +14,13 @@ INSERT IGNORE INTO medicament (id, nom, dosage, forme, sur_ordonnance) VALUES
 (3, 'Ibuprofene', '400mg', 'Comprime', false),
 (4, 'Omeprazole', '20mg', 'Gelule', true),
 (5, 'Ventoline', '100ug/dose', 'Aerosol', true),
-(6, 'Vitamine C', '1000mg', 'Comprime effervescent', false);
+(6, 'Vitamine C', '1000mg', 'Comprime effervescent', false),
+(7, 'Augmentin', '1g', 'Comprime', true),
+(8, 'Metformine', '850mg', 'Comprime', true),
+(9, 'Loratadine', '10mg', 'Comprime', false),
+(10, 'Spasfon', '80mg', 'Comprime', false),
+(11, 'Smecta', '3g', 'Sachet', false),
+(12, 'Amlodipine', '5mg', 'Gelule', true);
 
 -- 3. Stocks par pharmacie (inclut des stocks sous seuil d'alerte et en rupture)
 INSERT IGNORE INTO stock (id, quantite, seuil_alerte, maj_le, pharmacie_id, medicament_id) VALUES
@@ -25,7 +31,15 @@ INSERT IGNORE INTO stock (id, quantite, seuil_alerte, maj_le, pharmacie_id, medi
 (5, 80, 20, '2026-11-20 09:00:00', 2, 1),
 (6, 60, 15, '2026-11-20 09:00:00', 2, 3),
 (7, 25, 10, '2026-11-20 09:00:00', 2, 4),
-(8, 5, 15, '2026-11-20 09:00:00', 3, 2);
+(8, 5, 15, '2026-11-20 09:00:00', 3, 2),
+(9, 40, 10, '2026-11-20 09:00:00', 2, 7),
+(10, 30, 10, '2026-11-20 09:00:00', 3, 8),
+(11, 55, 15, '2026-11-20 09:00:00', 1, 9),
+(12, 70, 15, '2026-11-20 09:00:00', 2, 10),
+(13, 12, 10, '2026-11-20 09:00:00', 4, 10),
+(14, 90, 20, '2026-11-20 09:00:00', 4, 11),
+(15, 6, 10, '2026-11-20 09:00:00', 3, 12),
+(16, 100, 20, '2026-11-20 09:00:00', 1, 6);
 
 -- 4. Reservations
 INSERT IGNORE INTO reservation (id, patient_id, quantite, cree_le, statut, stock_id) VALUES
