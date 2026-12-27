@@ -41,6 +41,13 @@
           <div>
             <div class="fw-semibold">{{ m.nom }}</div>
             <div class="texte-doux small">{{ m.dosage }} · {{ m.forme }}</div>
+            @if (stocks().length > 0) {
+              @if (totaux()[m.id] > 0) {
+                <div class="small mt-1"><i class="bi bi-box-seam me-1"></i>{{ totaux()[m.id] }} {{ totaux()[m.id] > 1 ? 'boîtes disponibles' : 'boîte disponible' }}</div>
+              } @else {
+                <div class="small mt-1 text-danger"><i class="bi bi-box-seam me-1"></i>En rupture</div>
+              }
+            }
             @if (m.surOrdonnance) {
               <span class="mc-pastille p-attente mt-2">Sur ordonnance</span>
             }
@@ -62,6 +69,7 @@
             <div class="fw-semibold">{{ s.pharmacie.nom }}</div>
             <div class="texte-doux small">{{ s.pharmacie.adresse }}, {{ s.pharmacie.ville }} · {{ s.pharmacie.telephone }}</div>
           </div>
+          <span class="fw-semibold">{{ s.quantite }} {{ s.quantite > 1 ? 'boîtes' : 'boîte' }}</span>
           @if (s.quantite <= s.seuilAlerte) {
             <span class="mc-pastille p-attente">Plus que quelques boîtes</span>
           } @else {
@@ -69,7 +77,7 @@
           }
           @if (peutReserver()) {
             <div class="d-flex gap-2 align-items-center">
-              <input type="number" min="1" [max]="s.quantite" class="form-control qte" name="quantite" [(ngModel)]="quantite" />
+              <input type="number" min="1" [max]="s.quantite" class="form-control qte" [name]="'quantite' + s.id" [ngModel]="s.id in quantites ? quantites[s.id] : 1" (ngModelChange)="quantites[s.id] = $event" />
               <button class="btn btn-mc" (click)="reserver(s)">Réserver</button>
             </div>
           }
@@ -91,6 +99,9 @@
             <div class="texte-doux small">{{ r.stock.pharmacie.nom }} · le {{ r.creeLe | date: 'd MMMM à HH:mm' }}</div>
           </div>
           <app-status-badge [statut]="r.statut" />
+          @if (r.statut === 'EN_ATTENTE' || r.statut === 'CONFIRMEE') {
+            <button class="btn btn-outline-secondary btn-sm rounded-3" (click)="annuler(r)">Annuler</button>
+          }
         </div>
       } @empty {
         <div class="mc-vide"><i class="bi bi-bag"></i>Vous n’avez pas encore de réservation.</div>
@@ -125,10 +136,51 @@
     <li class="nav-item">
       <button class="nav-link" [class.active]="onglet() === 'reservations'" (click)="onglet.set('reservations')">Réservations</button>
     </li>
+    <li class="nav-item">
+      <button class="nav-link" [class.active]="onglet() === 'medicaments'" (click)="onglet.set('medicaments')">Médicaments</button>
+    </li>
+    @if (estAdmin()) {
+      <li class="nav-item">
+        <button class="nav-link" [class.active]="onglet() === 'pharmacies'" (click)="onglet.set('pharmacies')">Pharmacies</button>
+      </li>
+    }
   </ul>
 
   @if (onglet() === 'stock') {
     <div class="mc-card">
+      <button class="btn btn-mc mb-3" (click)="ajouterStock()"><i class="bi bi-plus-lg me-1"></i>Mettre un médicament en stock</button>
+      @if (formStock(); as f) {
+        <form class="row g-3 mb-4" #form="ngForm" (ngSubmit)="enregistrerStock(f)">
+          <div class="col-md-6">
+            <label class="form-label" for="medicamentId">Médicament</label>
+            <select class="form-select" id="medicamentId" name="medicamentId" required [disabled]="!!f.stock" [(ngModel)]="f.medicamentId">
+              @for (m of medicaments(); track m.id) {
+                <option [ngValue]="m.id">{{ m.nom }} {{ m.dosage }}</option>
+              }
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="pharmacieId">Pharmacie</label>
+            <select class="form-select" id="pharmacieId" name="pharmacieId" required [disabled]="!!f.stock" [(ngModel)]="f.pharmacieId">
+              @for (p of pharmacies(); track p.id) {
+                <option [ngValue]="p.id">{{ p.nom }}</option>
+              }
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="quantite">Quantité</label>
+            <input class="form-control" id="quantite" name="quantite" type="number" min="0" step="1" required [(ngModel)]="f.quantite" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="seuilAlerte">Seuil d’alerte</label>
+            <input class="form-control" id="seuilAlerte" name="seuilAlerte" type="number" min="0" step="1" required [(ngModel)]="f.seuilAlerte" />
+          </div>
+          <div class="col-12 d-flex gap-2">
+            <button class="btn btn-mc" type="submit" [disabled]="form.invalid">Enregistrer</button>
+            <button class="btn btn-outline-secondary rounded-3" type="button" (click)="formStock.set(null)">Fermer</button>
+          </div>
+        </form>
+      }
       <select class="form-select w-auto mb-3" name="pharmacie" [(ngModel)]="pharmacieFiltre">
         <option [ngValue]="null">Toutes les pharmacies</option>
         @for (p of pharmacies(); track p.id) {
@@ -137,7 +189,7 @@
       </select>
       <div class="table-responsive">
         <table class="table mc-table align-middle">
-          <thead><tr><th>Médicament</th><th>Pharmacie</th><th>Quantité</th><th>État</th></tr></thead>
+          <thead><tr><th>Médicament</th><th>Pharmacie</th><th>Quantité</th><th>État</th><th></th></tr></thead>
           <tbody>
             @for (s of stocksFiltres(); track s.id) {
               <tr>
@@ -153,9 +205,111 @@
                     <span class="mc-pastille p-succes">Suffisant</span>
                   }
                 </td>
+                <td class="text-end text-nowrap">
+                  <button class="btn btn-mc-light btn-sm" (click)="modifierStock(s); remonter()">Modifier</button>
+                  <button class="btn btn-outline-secondary btn-sm rounded-3 ms-2" (click)="supprimerStock(s)">Supprimer</button>
+                </td>
               </tr>
             } @empty {
-              <tr><td colspan="4" class="mc-vide">Aucun stock.</td></tr>
+              <tr><td colspan="5" class="mc-vide">Aucun stock.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  } @else if (onglet() === 'medicaments') {
+    <div class="mc-card">
+      <button class="btn btn-mc mb-3" (click)="formMedicament.set({ surOrdonnance: false })"><i class="bi bi-plus-lg me-1"></i>Ajouter un médicament</button>
+      @if (formMedicament(); as f) {
+        <form class="row g-3 mb-4" #form="ngForm" (ngSubmit)="enregistrerMedicament(f)">
+          <div class="col-md-6">
+            <label class="form-label" for="nom">Nom</label>
+            <input class="form-control" id="nom" name="nom" type="text" required maxlength="255" [(ngModel)]="f.nom" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="dosage">Dosage</label>
+            <input class="form-control" id="dosage" name="dosage" type="text" required maxlength="255" [(ngModel)]="f.dosage" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="forme">Forme</label>
+            <input class="form-control" id="forme" name="forme" type="text" required maxlength="255" [(ngModel)]="f.forme" />
+          </div>
+          <div class="col-md-6 d-flex align-items-end">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" id="surOrdonnance" name="surOrdonnance" [(ngModel)]="f.surOrdonnance" />
+              <label class="form-check-label" for="surOrdonnance">Sur ordonnance</label>
+            </div>
+          </div>
+          <div class="col-12 d-flex gap-2">
+            <button class="btn btn-mc" type="submit" [disabled]="form.invalid">Enregistrer</button>
+            <button class="btn btn-outline-secondary rounded-3" type="button" (click)="formMedicament.set(null)">Fermer</button>
+          </div>
+        </form>
+      }
+      <div class="table-responsive">
+        <table class="table mc-table align-middle">
+          <thead><tr><th>Médicament</th><th>Forme</th><th>Ordonnance</th><th></th></tr></thead>
+          <tbody>
+            @for (m of medicaments(); track m.id) {
+              <tr>
+                <td><span class="fw-semibold">{{ m.nom }}</span> <span class="texte-doux small">{{ m.dosage }}</span></td>
+                <td>{{ m.forme }}</td>
+                <td>{{ m.surOrdonnance ? 'Oui' : 'Non' }}</td>
+                <td class="text-end text-nowrap">
+                  <button class="btn btn-mc-light btn-sm" (click)="formMedicament.set({ id: m.id, nom: m.nom, dosage: m.dosage, forme: m.forme, surOrdonnance: m.surOrdonnance }); remonter()">Modifier</button>
+                  <button class="btn btn-outline-secondary btn-sm rounded-3 ms-2" (click)="supprimerMedicament(m)">Supprimer</button>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="4" class="mc-vide">Aucun médicament.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  } @else if (onglet() === 'pharmacies') {
+    <div class="mc-card">
+      <button class="btn btn-mc mb-3" (click)="formPharmacie.set({})"><i class="bi bi-plus-lg me-1"></i>Ajouter une pharmacie</button>
+      @if (formPharmacie(); as f) {
+        <form class="row g-3 mb-4" #form="ngForm" (ngSubmit)="enregistrerPharmacie(f)">
+          <div class="col-md-6">
+            <label class="form-label" for="nom">Nom</label>
+            <input class="form-control" id="nom" name="nom" type="text" required maxlength="255" [(ngModel)]="f.nom" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="adresse">Adresse</label>
+            <input class="form-control" id="adresse" name="adresse" type="text" required maxlength="255" [(ngModel)]="f.adresse" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="ville">Ville</label>
+            <input class="form-control" id="ville" name="ville" type="text" required maxlength="255" [(ngModel)]="f.ville" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="telephone">Téléphone</label>
+            <input class="form-control" id="telephone" name="telephone" type="tel" required maxlength="255" [(ngModel)]="f.telephone" />
+          </div>
+          <div class="col-12 d-flex gap-2">
+            <button class="btn btn-mc" type="submit" [disabled]="form.invalid">Enregistrer</button>
+            <button class="btn btn-outline-secondary rounded-3" type="button" (click)="formPharmacie.set(null)">Fermer</button>
+          </div>
+        </form>
+      }
+      <div class="table-responsive">
+        <table class="table mc-table align-middle">
+          <thead><tr><th>Pharmacie</th><th>Adresse</th><th>Téléphone</th><th></th></tr></thead>
+          <tbody>
+            @for (p of pharmacies(); track p.id) {
+              <tr>
+                <td class="fw-semibold">{{ p.nom }}</td>
+                <td>{{ p.adresse }}, {{ p.ville }}</td>
+                <td>{{ p.telephone }}</td>
+                <td class="text-end text-nowrap">
+                  <button class="btn btn-mc-light btn-sm" (click)="formPharmacie.set({ id: p.id, nom: p.nom, adresse: p.adresse, ville: p.ville, telephone: p.telephone }); remonter()">Modifier</button>
+                  <button class="btn btn-outline-secondary btn-sm rounded-3 ms-2" (click)="supprimerPharmacie(p)">Supprimer</button>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="4" class="mc-vide">Aucune pharmacie.</td></tr>
             }
           </tbody>
         </table>
