@@ -1,0 +1,30 @@
+{
+  "info": {
+    "name": "MS3 Rendez-vous - Observabilité",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [{ "key": "ms3Url", "value": "http://localhost:8083" }],
+  "item": [
+    {
+      "name": "Santé MS3",
+      "request": { "method": "GET", "url": "{{ms3Url}}/actuator/health" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Santé disponible', function () { pm.response.to.have.status(200); pm.expect(pm.response.json().status).to.eql('UP'); });"
+      ] } }]
+    },
+    {
+      "name": "Informations MS3",
+      "request": { "method": "GET", "url": "{{ms3Url}}/actuator/info" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Informations disponibles', function () { pm.response.to.have.status(200); pm.expect(pm.response.json()).to.be.an('object'); });"
+      ] } }]
+    },
+    {
+      "name": "Métriques MS3",
+      "request": { "method": "GET", "url": "{{ms3Url}}/actuator/metrics" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Liste des métriques', function () { pm.response.to.have.status(200); pm.expect(pm.response.json().names).to.be.an('array'); });"
+      ] } }]
+    }
+  ]
+}
