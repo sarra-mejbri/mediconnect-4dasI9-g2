@@ -1,0 +1,18 @@
+/* Autres pages Keycloak (erreur, mot de passe expire...) : couleurs MediConnect */
+.login-pf body {
+  background: #eaf3fc !important;
+}
+#kc-header-wrapper {
+  color: #042c53;
+  font-weight: 600;
+}
+.pf-c-button.pf-m-primary,
+.pf-v5-c-button.pf-m-primary {
+  background-color: #185fa5;
+  border-radius: 12px;
+}
+.card-pf {
+  border-radius: 24px;
+  border-top: none;
+  box-shadow: 0 20px 50px rgba(4, 44, 83, 0.12);
+}
