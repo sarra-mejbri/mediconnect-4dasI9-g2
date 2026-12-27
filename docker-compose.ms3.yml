@@ -1,0 +1,65 @@
+services:
+  mysql-ms3:
+    image: mysql:8.0
+    container_name: mysql-ms3
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: rendezvous_db
+      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+    ports:
+      - "3307:3306"
+    volumes:
+      - ms3_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot --silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.3.1
+    container_name: keycloak-ms3
+    restart: unless-stopped
+    command:
+      - start-dev
+      - --http-port=8080
+      - --spi-theme--static-max-age=-1
+      - --spi-theme--cache-themes=false
+      - --spi-theme--cache-templates=false
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+      KC_HOSTNAME: "http://localhost:8180"
+    ports:
+      - "8180:8080"
+    volumes:
+      - ms3_keycloak_data:/opt/keycloak/data
+      - ./keycloak/themes:/opt/keycloak/themes:ro
+
+  ms3:
+    build:
+      context: ./Backend/ms3-rendez-vous
+    container_name: ms3-rendez-vous
+    restart: on-failure
+    depends_on:
+      mysql-ms3:
+        condition: service_healthy
+      keycloak:
+        condition: service_started
+    environment:
+      SPRING_PROFILES_ACTIVE: swagger-open
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql-ms3:3306/rendezvous_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Africa/Tunis
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ""
+      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/mediconnect
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/mediconnect/protocol/openid-connect/certs
+      EUREKA_CLIENT_REGISTER_WITH_EUREKA: "false"
+      EUREKA_CLIENT_FETCH_REGISTRY: "false"
+      SPRING_CLOUD_CONFIG_ENABLED: "false"
+    ports:
+      - "127.0.0.1:8083:8083"
+
+volumes:
+  ms3_mysql_data:
+  ms3_keycloak_data:

@@ -12,11 +12,6 @@ import java.util.List;
 @Configuration
 @OpenAPIDefinition(info = @Info(title = "MediConnect - Rendez-vous médicaux", version = "1.0"))
 public class OpenApiConfig {
-
-    /**
-     * Keeps Swagger's Try it out requests on the origin that served the UI.
-     * This keeps direct and Gateway Swagger requests on the current host and port.
-     */
     @Bean
     OpenApiCustomizer currentOriginServer() {
         return openApi -> openApi.setServers(List.of(

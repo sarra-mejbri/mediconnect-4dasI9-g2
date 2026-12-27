@@ -1,0 +1,46 @@
+{
+  "info": {
+    "name": "Atelier API Gateway - MS3 Rendez-vous",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Requêtes de lecture de MS3 via les chemins de la Gateway du projet."
+  },
+  "variable": [
+    { "key": "gatewayUrl", "value": "http://localhost:8085" }
+  ],
+  "item": [
+    {
+      "name": "Lister les médecins via la Gateway",
+      "request": {
+        "method": "GET",
+        "url": "{{gatewayUrl}}/api/doctors"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Statut HTTP 200', function () { pm.response.to.have.status(200); });",
+            "pm.test('Liste JSON', function () { pm.expect(pm.response.json()).to.be.an('array'); });"
+          ]
+        }
+      }]
+    },
+    {
+      "name": "Lister les rendez-vous via la Gateway",
+      "request": {
+        "method": "GET",
+        "url": "{{gatewayUrl}}/api/appointments"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Statut HTTP 200', function () { pm.response.to.have.status(200); });",
+            "pm.test('Liste JSON', function () { pm.expect(pm.response.json()).to.be.an('array'); });"
+          ]
+        }
+      }]
+    }
+  ]
+}
