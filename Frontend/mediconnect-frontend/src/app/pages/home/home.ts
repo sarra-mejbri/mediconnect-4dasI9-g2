@@ -60,6 +60,7 @@ export class Home implements OnInit {
     { titre: 'Prendre rendez-vous', texte: 'Choisissez un médecin et un horaire', url: '/rendez-vous', icone: 'bi-calendar2-plus', couleur: 'ic-vert-eau', roles: ['PATIENT'] },
     { titre: 'Mes traitements', texte: 'Ordonnances et prises', url: '/traitements', icone: 'bi-clipboard2-pulse', couleur: 'ic-violet', roles: ['PATIENT'] },
     { titre: 'Mes résultats', texte: "Résultats d'analyses", url: '/analyses', icone: 'bi-droplet-half', couleur: 'ic-vert', roles: ['PATIENT'] },
+    { titre: 'Mes hospitalisations', texte: 'Séjours et chambres', url: '/hospitalisation', icone: 'bi-building', couleur: 'ic-ambre', roles: ['PATIENT'] },
     { titre: 'Pharmacie de garde', texte: 'Ouverte près de chez vous', url: '/gardes', icone: 'bi-shop', couleur: 'ic-corail', roles: ['PATIENT', 'PHARMACIEN', 'LABORANTIN'] },
     { titre: 'Urgences', texte: 'Les services les plus proches', url: '/gardes', icone: 'bi-hospital', couleur: 'ic-rouge', roles: ['PATIENT', 'MEDECIN'] },
 

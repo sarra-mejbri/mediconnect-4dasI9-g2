@@ -22,6 +22,39 @@ export class MedicamentService {
     return this.http.get<Stock[]>(`/api/stocks/pharmacie/${pharmacieId}`);
   }
 
+  // ----- Gestion (pharmacien / admin) : creation sans id, modification avec id -----
+  enregistrerMedicament(m: Partial<Medicament>): Observable<Medicament> {
+    return m.id
+      ? this.http.put<Medicament>('/api/medications/update', m)
+      : this.http.post<Medicament>('/api/medications/add', m);
+  }
+
+  supprimerMedicament(id: number): Observable<void> {
+    return this.http.delete<void>(`/api/medications/delete/${id}`);
+  }
+
+  enregistrerPharmacie(p: Partial<Pharmacie>): Observable<Pharmacie> {
+    return p.id
+      ? this.http.put<Pharmacie>('/api/pharmacies/update', p)
+      : this.http.post<Pharmacie>('/api/pharmacies/add', p);
+  }
+
+  supprimerPharmacie(id: number): Observable<void> {
+    return this.http.delete<void>(`/api/pharmacies/delete/${id}`);
+  }
+
+  ajouterStock(pharmacieId: number, medicamentId: number, quantite: number, seuilAlerte: number): Observable<Stock> {
+    return this.http.post<Stock>(`/api/stocks/affecter/${pharmacieId}/${medicamentId}`, { quantite, seuilAlerte });
+  }
+
+  modifierStock(stock: Stock): Observable<Stock> {
+    return this.http.put<Stock>('/api/stocks/update', stock);
+  }
+
+  supprimerStock(id: number): Observable<void> {
+    return this.http.delete<void>(`/api/stocks/delete/${id}`);
+  }
+
   getReservations(): Observable<Reservation[]> {
     return this.http.get<Reservation[]>('/api/reservations/all');
   }

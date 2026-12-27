@@ -36,6 +36,11 @@ public class ChambreService {
         return repository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Chambre", id));
     }
 
+    /** A appeler dans une transaction, avant d'attribuer la chambre */
+    public Chambre findByIdForUpdate(Long id) {
+        return repository.findByIdForUpdate(id).orElseThrow(() -> new ResourceNotFoundException("Chambre", id));
+    }
+
     public List<Chambre> findAvailable(String service) {
         return findAll(service).stream()
                 .filter(c -> !isOccupied(c.getId()))

@@ -147,3 +147,42 @@ Les endpoints sont exposés sur le port `8085` et accessibles via l'API Gateway 
 | Config lue par MS1 | `http://localhost:8085/actuator/info` | `"source": "config-server"` |
 | Santé + base MySQL | `http://localhost:8085/actuator/health` | `"status": "UP"`, composant `db` (`MySQL`) en `UP` |
 | Routage Gateway & Swagger | `http://localhost:8080/api/medications/all` / `http://localhost:8080/swagger-ui.html` | Données JSON routées via le port `8080` et définition `MS1 Médicaments` visible |
+
+---
+
+## 6. Communication & Sécurité
+
+Contrat commun : `Documentation/Communication.md` et `Documentation/Keycloak.md`.
+
+### OpenFeign (MS1 → MS7)
+`GET /api/medications/{id}/availability` : disponibilité par pharmacie, avec `demandePrevue` et `risqueRupture` lus dans MS7.
+Si MS7 est arrêté ou n'a pas de données, ces deux champs sont `null` et la fiche reste affichée.
+
+### RabbitMQ
+| Sens | Événement | Queue(s) | Quand |
+|---|---|---|---|
+| Publie | ReservationCreee | `reservationCreee.ms7` | une réservation est créée |
+| Publie | StockFaible | `stockFaible.ms5`, `stockFaible.ms7` | un stock passe sous son seuil (`quantite <= seuilAlerte`) |
+| Écoute | PrescriptionCreee (MS4) | `prescriptionCreee.ms1` | stock total du médicament sous le seuil d'une pharmacie → publie StockFaible |
+
+### Droits par rôle (Keycloak)
+| Action | Rôles |
+|---|---|
+| Lire médicaments, pharmacies, stock d'une pharmacie, disponibilité | tous les rôles |
+| Lire tous les stocks et les stocks faibles | PHARMACIEN, ADMIN |
+| Créer / modifier / supprimer médicaments et stocks | PHARMACIEN, ADMIN |
+| Créer / modifier / supprimer pharmacies | ADMIN |
+| Réserver, voir et annuler une réservation | PATIENT (les siennes), PHARMACIEN, ADMIN |
+| Lister toutes les réservations, confirmer, retirer, modifier, supprimer | PHARMACIEN, ADMIN |
+
+`GET /api/medications/get/{id}` et `GET /api/pharmacies/get/{id}` sont accessibles sans token en appel direct,
+car MS4 et MS5 les lisent avec OpenFeign. Par la Gateway, le token reste obligatoire.
+
+### Règles de réservation
+- Une seule réservation en cours (`EN_ATTENTE` ou `CONFIRMEE`) par patient pour le même stock, sinon **409**.
+- Stock insuffisant : **409**. Quantité inférieure à 1 : **400**.
+- Cycle : `EN_ATTENTE` → `CONFIRMEE` → `RETIREE`, ou `ANNULEE` avant le retrait ; tout autre changement : **409**.
+- Le stock est décrémenté dès la réservation ; il est restitué si elle est annulée.
+
+### Tests
+`mvn test` : base H2, RabbitMQ et MS7 simulés (aucun service à démarrer).

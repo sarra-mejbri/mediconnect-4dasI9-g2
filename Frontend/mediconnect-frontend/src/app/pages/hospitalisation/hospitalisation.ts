@@ -1,7 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Admission, Chambre, Sejour, Sortie } from '../../models/hospitalisation';
+import { Admission, AlerteHospitalisation, Chambre, Sejour, Sortie } from '../../models/hospitalisation';
 import { HospitalisationService } from '../../services/hospitalisation-service';
 import { AuthService } from '../../services/auth-service';
 import { messageErreur } from '../../services/erreur';
@@ -26,6 +26,7 @@ export class Hospitalisation implements OnInit {
   admissions = signal<Admission[]>([]);
   filtreStatut = signal('');
   chambresDisponibles = signal<Chambre[]>([]);
+  alertes = signal<AlerteHospitalisation[]>([]);
   peutGerer = computed(() => this.auth.hasRole('MEDECIN', 'ADMIN'));
 
   enCours = computed(() => this.admissions().filter((a) => a.statut === 'EN_COURS').length);
@@ -44,6 +45,7 @@ export class Hospitalisation implements OnInit {
   ngOnInit(): void {
     this.chargerAdmissions();
     this.chargerChambres();
+    if (this.peutGerer()) this.chargerAlertes();
   }
 
   chargerAdmissions(): void {
@@ -61,9 +63,36 @@ export class Hospitalisation implements OnInit {
         this.formulaireOuvert.set(false);
         this.nouvelle = this.admissionVide();
         this.chargerAdmissions();
+        this.chargerAlertes(); // MS6 marque les alertes du patient admis comme traitees
       },
       error: (e) => this.erreur.set(messageErreur(e)),
     });
+  }
+
+  // Ouvre le formulaire deja rempli : le medecin verifie puis valide
+  admettreDepuisAlerte(alerte: AlerteHospitalisation): void {
+    this.nouvelle = {
+      ...this.admissionVide(),
+      patientId: alerte.patientId,
+      type: 'URGENCE',
+      motif: "Résultat d'analyse critique",
+    };
+    this.formulaireOuvert.set(true);
+  }
+
+  ignorerAlerte(alerte: AlerteHospitalisation): void {
+    this.hospitalisationService.ignorerAlerte(alerte.id).subscribe({
+      next: () => {
+        this.message.set(`Alerte de ${this.annuaire.nomPatient(alerte.patientId)} ignorée.`);
+        this.chargerAlertes();
+      },
+      error: (e) => this.erreur.set(messageErreur(e)),
+    });
+  }
+
+  annulerAdmission(): void {
+    this.nouvelle = this.admissionVide();
+    this.formulaireOuvert.set(false);
   }
 
   choisirAdmission(admission: Admission): void {
@@ -113,6 +142,13 @@ export class Hospitalisation implements OnInit {
     this.hospitalisationService.getSortie(admissionId).subscribe({
       next: (s) => this.sortie.set(s),
       error: () => this.sortie.set(null), // 404 = patient encore hospitalise
+    });
+  }
+
+  private chargerAlertes(): void {
+    this.hospitalisationService.getAlertes().subscribe({
+      next: (liste) => this.alertes.set(liste),
+      error: () => this.alertes.set([]),
     });
   }
 

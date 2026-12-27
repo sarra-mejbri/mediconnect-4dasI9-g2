@@ -28,6 +28,14 @@ export class Sejour {
   chambre: Chambre;
 }
 
+// Resultat d'analyse critique recu de MS2 : hospitalisation possible, a decider par le medecin
+export class AlerteHospitalisation {
+  id: number;
+  patientId: string;
+  demandeId: number | null;
+  date: string;
+}
+
 export class Sortie {
   id?: number;
   dateSortie?: string;

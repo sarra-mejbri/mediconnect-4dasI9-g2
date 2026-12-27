@@ -3,11 +3,14 @@ package com.mediconnect.medicaments.service;
 import com.mediconnect.medicaments.entity.Reservation;
 import com.mediconnect.medicaments.entity.StatutReservation;
 import com.mediconnect.medicaments.entity.Stock;
+import com.mediconnect.medicaments.producer.MedicamentProducer;
 import com.mediconnect.medicaments.repository.ReservationRepository;
 import com.mediconnect.medicaments.repository.StockRepository;
 import lombok.AllArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -17,34 +20,89 @@ public class ReservationServiceImpl implements IReservationService {
 
     ReservationRepository reservationRepository;
     StockRepository stockRepository;
+    MedicamentProducer medicamentProducer;
 
     @Override
     @Transactional
     public Reservation addReservation(Reservation reservation, Long idStock) {
-        Stock stock = stockRepository.findById(idStock).orElse(null);
+        verifierQuantite(reservation);
+
+        // Ligne verrouillée jusqu'au commit : deux clics rapides ne créent pas deux réservations
+        Stock stock = stockRepository.findWithLockById(idStock).orElse(null);
         if (stock == null) {
             return null;
         }
 
+        // Une seule réservation active par patient pour le même médicament dans la même pharmacie
+        if (reservationRepository.existsByPatientIdAndStockIdAndStatutIn(reservation.getPatientId(), idStock,
+                List.of(StatutReservation.EN_ATTENTE, StatutReservation.CONFIRMEE))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Vous avez déjà une réservation en cours pour ce médicament dans cette pharmacie.");
+        }
+
         // Vérification de la disponibilité du stock
         if (stock.getQuantite() < reservation.getQuantite()) {
-            throw new RuntimeException("Stock insuffisant ! Quantité disponible : " + stock.getQuantite());
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Stock insuffisant ! Quantité disponible : " + stock.getQuantite());
         }
 
         // Décrémenter le stock
+        boolean etaitFaible = stock.estFaible();
         stock.setQuantite(stock.getQuantite() - reservation.getQuantite());
         stockRepository.save(stock);
 
         // Affecter le stock à la réservation
+        reservation.setId(null); // toujours une nouvelle réservation
         reservation.setStock(stock);
         reservation.setStatut(StatutReservation.EN_ATTENTE);
 
-        return reservationRepository.save(reservation);
+        Reservation enregistree = reservationRepository.save(reservation);
+        medicamentProducer.envoyerReservationCreee(enregistree);
+        if (!etaitFaible && stock.estFaible()) {
+            medicamentProducer.envoyerStockFaible(stock); // le stock vient de passer sous le seuil
+        }
+        return enregistree;
     }
 
+    private void verifierQuantite(Reservation reservation) {
+        if (reservation.getQuantite() < 1) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La quantité doit être d'au moins 1.");
+        }
+    }
+
+    /** Modifie le patient ou la quantité (le stock suit) ; le statut se change avec changerStatutReservation */
     @Override
+    @Transactional
     public Reservation updateReservation(Reservation reservation) {
-        return reservationRepository.save(reservation);
+        verifierQuantite(reservation);
+        Reservation existante = reservationRepository.findWithLockById(reservation.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Réservation introuvable"));
+        if (reservation.getStatut() != null && reservation.getStatut() != existante.getStatut()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Le statut se modifie avec changer-statut.");
+        }
+
+        int difference = reservation.getQuantite() - existante.getQuantite();
+        if (difference != 0) {
+            Stock stock = existante.getStock();
+            if (!existante.getStatut().peutPasserA(StatutReservation.ANNULEE)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Cette réservation est terminée.");
+            }
+            if (stock.getQuantite() < difference) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "Stock insuffisant ! Quantité disponible : " + stock.getQuantite());
+            }
+            boolean etaitFaible = stock.estFaible();
+            stock.setQuantite(stock.getQuantite() - difference);
+            stockRepository.save(stock);
+            existante.setQuantite(reservation.getQuantite());
+            if (!etaitFaible && stock.estFaible()) {
+                medicamentProducer.envoyerStockFaible(stock);
+            }
+        }
+        if (reservation.getPatientId() != null) {
+            existante.setPatientId(reservation.getPatientId());
+        }
+        return reservationRepository.save(existante);
     }
 
     @Override
@@ -77,13 +135,18 @@ public class ReservationServiceImpl implements IReservationService {
     @Override
     @Transactional
     public Reservation changerStatutReservation(Long idReservation, StatutReservation nouveauStatut) {
-        Reservation reservation = reservationRepository.findById(idReservation).orElse(null);
+        Reservation reservation = reservationRepository.findWithLockById(idReservation).orElse(null);
         if (reservation == null) {
             return null;
         }
 
+        if (!reservation.getStatut().peutPasserA(nouveauStatut)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Changement impossible : la réservation est " + reservation.getStatut() + ".");
+        }
+
         // Si annulation, restituer la quantité au stock
-        if (nouveauStatut == StatutReservation.ANNULEE && reservation.getStatut() != StatutReservation.ANNULEE) {
+        if (nouveauStatut == StatutReservation.ANNULEE) {
             Stock stock = reservation.getStock();
             if (stock != null) {
                 stock.setQuantite(stock.getQuantite() + reservation.getQuantite());
