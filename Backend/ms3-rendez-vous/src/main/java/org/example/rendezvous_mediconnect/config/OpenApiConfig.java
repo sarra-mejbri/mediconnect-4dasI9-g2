@@ -12,6 +12,11 @@ import java.util.List;
 @Configuration
 @OpenAPIDefinition(info = @Info(title = "MediConnect - Rendez-vous médicaux", version = "1.0"))
 public class OpenApiConfig {
+
+    /**
+     * Keeps Swagger's Try it out requests on the origin that served the UI.
+     * This lets the direct UI call port 8083 and the Gateway UI call port 8085.
+     */
     @Bean
     OpenApiCustomizer currentOriginServer() {
         return openApi -> openApi.setServers(List.of(

@@ -17,9 +17,3 @@ SELECT 900002,
        TRUE, medecin.id, 0
 FROM medecins medecin
 WHERE medecin.user_id = 'medecin-demo';
-
--- Créneau stable pour tester POST /api/appointments dans Swagger.
-INSERT IGNORE INTO creneaux (id, debut, fin, disponible, medecin_id, version)
-SELECT 900003, '2030-01-01 09:00:00', '2030-01-01 09:30:00', TRUE, medecin.id, 0
-FROM medecins medecin
-WHERE medecin.user_id = 'medecin-demo';

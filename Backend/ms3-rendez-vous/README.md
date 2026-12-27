@@ -1,10 +1,6 @@
 
 La réservation verrouille le médecin pendant la transaction. Elle refuse un créneau déjà occupé et tout chevauchement pour ce médecin ; l'annulation libère le créneau. Un rendez-vous annulé reste en base et le créneau peut être réservé à nouveau.
 
-L’intégration de MS3 à l’atelier est décrite dans [Atelier API Gateway](ATELIER_API_GATEWAY.md).
-
-Les vérifications Eureka et Actuator sont décrites dans [Atelier Eureka et Actuator](ATELIER_EUREKA_ACTUATOR_MS3.md).
-
 ## Captures Swagger
 
 ### Vue générale de l'API

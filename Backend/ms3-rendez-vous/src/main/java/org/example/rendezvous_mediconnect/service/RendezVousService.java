@@ -4,25 +4,20 @@ import org.example.rendezvous_mediconnect.api.dto.RendezVousResponse;
 import org.example.rendezvous_mediconnect.api.dto.RendezVousUpdateRequest;
 import org.example.rendezvous_mediconnect.api.dto.ReservationRequest;
 import org.example.rendezvous_mediconnect.api.dto.StatutRequest;
-import org.example.rendezvous_mediconnect.client.TreatmentClient;
 import org.example.rendezvous_mediconnect.domain.Creneau;
 import org.example.rendezvous_mediconnect.domain.Medecin;
 import org.example.rendezvous_mediconnect.domain.RendezVous;
 import org.example.rendezvous_mediconnect.domain.StatutRendezVous;
-import org.example.rendezvous_mediconnect.producer.RendezVousProducer;
 import org.example.rendezvous_mediconnect.repository.CreneauRepository;
 import org.example.rendezvous_mediconnect.repository.MedecinRepository;
 import org.example.rendezvous_mediconnect.repository.RendezVousRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.time.ZoneId;
-import java.util.Collections;
 import java.util.List;
 
 @Service
@@ -33,24 +28,18 @@ public class RendezVousService {
     private final RendezVousRepository rendezVousRepository;
     private final CreneauRepository creneauRepository;
     private final MedecinRepository medecinRepository;
-    private final RendezVousProducer rendezVousProducer;
-    private final TreatmentClient treatmentClient;
 
-    public RendezVousService(RendezVousRepository rendezVousRepository,
-                             CreneauRepository creneauRepository,
-                             MedecinRepository medecinRepository,
-                             RendezVousProducer rendezVousProducer,
-                             TreatmentClient treatmentClient) {
+    public RendezVousService(RendezVousRepository rendezVousRepository, CreneauRepository creneauRepository,
+                             MedecinRepository medecinRepository) {
         this.rendezVousRepository = rendezVousRepository;
         this.creneauRepository = creneauRepository;
         this.medecinRepository = medecinRepository;
-        this.rendezVousProducer = rendezVousProducer;
-        this.treatmentClient = treatmentClient;
     }
 
     @Transactional
-    public RendezVousResponse reserve(ReservationRequest request, String keycloakPatientId) {
+    public RendezVousResponse reserve(ReservationRequest request) {
         log.debug("Demande de réservation reçue pour le créneau {}", request.creneauId());
+        String patientId = request.patientId().trim();
         Creneau initial = creneauRepository.findById(request.creneauId())
                 .orElseThrow(() -> new NotFoundException("Créneau introuvable : " + request.creneauId()));
 
@@ -72,53 +61,26 @@ public class RendezVousService {
         }
 
         creneau.setDisponible(false);
-        RendezVous rendezVous = new RendezVous(keycloakPatientId, request.motif().trim(),
-                LocalDateTime.now(TUNIS), creneau);
+        RendezVous rendezVous = new RendezVous(patientId, request.motif().trim(), LocalDateTime.now(TUNIS), creneau);
         RendezVous saved = rendezVousRepository.save(rendezVous);
-
-        // Publication asynchrone RabbitMQ vers MS4 et MS7
-        rendezVousProducer.publierReservation(saved);
-
-        log.info("Rendez-vous {} créé pour le créneau {} par le patient {}", saved.getId(), creneau.getId(), keycloakPatientId);
+        log.info("Rendez-vous {} créé pour le créneau {}", saved.getId(), creneau.getId());
         return toResponse(saved);
     }
 
     @Transactional(readOnly = true)
-    public List<RendezVousResponse> findAll(String userId, Authentication auth) {
-        List<RendezVous> all = rendezVousRepository.findAll();
-
-        if (hasRole(auth, "ADMIN")) {
-            return all.stream().map(RendezVousService::toResponse).toList();
-        }
-        if (hasRole(auth, "PATIENT")) {
-            return all.stream()
-                    .filter(rdv -> userId.equals(rdv.getPatientId()))
-                    .map(RendezVousService::toResponse)
-                    .toList();
-        }
-        if (hasRole(auth, "MEDECIN")) {
-            return all.stream()
-                    .filter(rdv -> rdv.getCreneau() != null
-                            && rdv.getCreneau().getMedecin() != null
-                            && userId.equals(rdv.getCreneau().getMedecin().getUserId()))
-                    .map(RendezVousService::toResponse)
-                    .toList();
-        }
-        throw new AccessDeniedException("Rôle non autorisé pour lister les rendez-vous.");
+    public List<RendezVousResponse> findAll() {
+        return rendezVousRepository.findAll().stream().map(RendezVousService::toResponse).toList();
     }
 
     @Transactional(readOnly = true)
-    public RendezVousResponse findById(Long id, String userId, Authentication auth) {
+    public RendezVousResponse findById(Long id) {
         RendezVous rendezVous = requireRendezVous(id);
-        checkAccess(rendezVous, userId, auth);
         return toResponse(rendezVous);
     }
 
     @Transactional
-    public RendezVousResponse update(Long id, RendezVousUpdateRequest request, String userId, Authentication auth) {
+    public RendezVousResponse update(Long id, RendezVousUpdateRequest request) {
         RendezVous rendezVous = requireRendezVous(id);
-        checkAccess(rendezVous, userId, auth);
-
         if (rendezVous.getStatut() == StatutRendezVous.ANNULE || rendezVous.getStatut() == StatutRendezVous.HONORE) {
             throw new BusinessRuleException("Un rendez-vous annulé ou honoré ne peut plus être modifié.");
         }
@@ -127,11 +89,8 @@ public class RendezVousService {
     }
 
     @Transactional
-    public RendezVousResponse changeStatus(Long id, StatutRequest request, String userId, Authentication auth) {
-        log.debug("Changement de statut demandé pour le rendez-vous {} vers {}", id, request.statut());
+    public RendezVousResponse changeStatus(Long id, StatutRequest request) {
         RendezVous initial = requireRendezVous(id);
-        checkAccess(initial, userId, auth);
-
         if (request.statut() == StatutRendezVous.ANNULE) {
             throw new BusinessRuleException("Utilisez PATCH /api/appointments/{id}/cancel pour annuler.");
         }
@@ -141,7 +100,6 @@ public class RendezVousService {
         RendezVous rendezVous = rendezVousRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new NotFoundException("Rendez-vous introuvable : " + id));
         StatutRendezVous current = rendezVous.getStatut();
-        if (current == request.statut()) return toResponse(rendezVous);
         if (current == StatutRendezVous.ANNULE || current == StatutRendezVous.HONORE) {
             throw new BusinessRuleException("Un rendez-vous annulé ou honoré ne peut plus changer de statut.");
         }
@@ -157,18 +115,15 @@ public class RendezVousService {
             }
         }
         if (request.statut() == StatutRendezVous.RESERVE && current != StatutRendezVous.CONFIRME) {
-            throw new BusinessRuleException("Seul un rendez-vous confirmé peut revenir au statut réservé.");
+            throw new BusinessRuleException("Seul un rendez-vous confirme peut revenir au statut RESERVE.");
         }
         rendezVous.setStatut(request.statut());
         return toResponse(rendezVous);
     }
 
     @Transactional
-    public RendezVousResponse cancel(Long id, String userId, Authentication auth) {
-        log.debug("Annulation demandée pour le rendez-vous {}", id);
+    public RendezVousResponse cancel(Long id) {
         RendezVous initial = requireRendezVous(id);
-        checkAccess(initial, userId, auth);
-
         medecinRepository.findByIdForUpdate(initial.getCreneau().getMedecin().getId())
                 .orElseThrow(() -> new NotFoundException("Médecin introuvable."));
         Creneau creneau = creneauRepository.findByIdForUpdate(initial.getCreneau().getId())
@@ -181,45 +136,14 @@ public class RendezVousService {
         }
         rendezVous.setStatut(StatutRendezVous.ANNULE);
         creneau.setDisponible(true);
-
-        // Publication asynchrone RabbitMQ vers MS4 et MS7
-        rendezVousProducer.publierAnnulation(rendezVous);
-
-
         return toResponse(rendezVous);
     }
-    // Appel synchrone OpenFeign vers MS4 avec tolérance aux pannes
-    public List getPatientTreatments(String patientId) {
-        try {
-            return treatmentClient.getTreatmentsByPatient(patientId);
-        } catch (Exception e) {
-            log.warn("MS4 indisponible, retour d'une liste vide : {}", e.getMessage());
-            return Collections.emptyList();
-        }
-    }
-    private boolean hasRole(Authentication auth, String role) {
-        return auth != null && auth.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_" + role));
-    }
-    private void checkAccess(RendezVous rdv, String userId, Authentication auth) {
-        if (hasRole(auth, "ADMIN")) {
-            return;
-        }
-        if (hasRole(auth, "PATIENT") && userId.equals(rdv.getPatientId())) {
-            return;
-        }
-        if (hasRole(auth, "MEDECIN")
-                && rdv.getCreneau() != null
-                && rdv.getCreneau().getMedecin() != null
-                && userId.equals(rdv.getCreneau().getMedecin().getUserId())) {
-            return;
-        }
-        throw new AccessDeniedException("Accès refusé : ce rendez-vous ne vous appartient pas.");
-    }
+
     private RendezVous requireRendezVous(Long id) {
         return rendezVousRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Rendez-vous introuvable : " + id));
     }
+
     public static RendezVousResponse toResponse(RendezVous rendezVous) {
         Creneau creneau = rendezVous.getCreneau();
         return new RendezVousResponse(rendezVous.getId(), rendezVous.getPatientId(), rendezVous.getMotif(),
