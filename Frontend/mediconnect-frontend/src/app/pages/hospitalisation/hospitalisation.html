@@ -41,6 +41,21 @@
     }
   </div>
 
+  @if (alertes().length > 0) {
+    <div class="mc-card mb-4">
+      <h2 class="h5 fw-semibold mb-1"><i class="bi bi-exclamation-triangle text-danger me-1"></i> Alertes d’hospitalisation</h2>
+      <p class="texte-doux small mb-3">Résultats d’analyse critiques : à vous de décider si le patient doit être admis.</p>
+      @for (a of alertes(); track a.id) {
+        <div class="d-flex flex-wrap align-items-center gap-2 py-1">
+          <span class="fw-semibold">{{ annuaire.nomPatient(a.patientId) }}</span>
+          <span class="texte-doux small me-auto">{{ a.date | date: "d MMM 'à' HH:mm" }}</span>
+          <button class="btn btn-mc btn-sm" type="button" (click)="admettreDepuisAlerte(a)">Admettre</button>
+          <button class="btn btn-mc-light btn-sm" type="button" (click)="ignorerAlerte(a)">Ignorer</button>
+        </div>
+      }
+    </div>
+  }
+
   @if (formulaireOuvert()) {
     <form class="mc-card mb-4" (ngSubmit)="creerAdmission()">
       <h2 class="h5 fw-semibold mb-3">Nouvelle admission</h2>
@@ -68,7 +83,7 @@
       </div>
       <div class="d-flex gap-2 mt-3">
         <button class="btn btn-mc" type="submit" [disabled]="!nouvelle.patientId">Admettre</button>
-        <button class="btn btn-mc-light" type="button" (click)="formulaireOuvert.set(false)">Annuler</button>
+        <button class="btn btn-mc-light" type="button" (click)="annulerAdmission()">Annuler</button>
       </div>
     </form>
   }

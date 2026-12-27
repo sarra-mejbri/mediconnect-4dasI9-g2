@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { Admission, Chambre, Sejour, Sortie } from '../models/hospitalisation';
+import { Admission, AlerteHospitalisation, Chambre, Sejour, Sortie } from '../models/hospitalisation';
 
 // MS6 via la Gateway
 @Injectable({
@@ -19,6 +19,14 @@ export class HospitalisationService {
 
   creerAdmission(admission: Admission): Observable<Admission> {
     return this.http.post<Admission>('/api/admissions', admission);
+  }
+
+  getAlertes(): Observable<AlerteHospitalisation[]> {
+    return this.http.get<AlerteHospitalisation[]>('/api/admissions/alerts');
+  }
+
+  ignorerAlerte(id: number): Observable<AlerteHospitalisation> {
+    return this.http.put<AlerteHospitalisation>(`/api/admissions/alerts/${id}/ignore`, {});
   }
 
   getChambres(): Observable<Chambre[]> {

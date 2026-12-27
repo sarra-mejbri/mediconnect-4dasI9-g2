@@ -34,6 +34,7 @@ export class Shell {
     { libelle: 'Rendez-vous', url: '/rendez-vous', icone: 'bi-calendar2-week', roles: ['PATIENT', 'MEDECIN'] },
     { libelle: 'Traitements', url: '/traitements', icone: 'bi-clipboard2-pulse', roles: ['PATIENT', 'MEDECIN'] },
     { libelle: 'Résultats', url: '/analyses', icone: 'bi-droplet-half', roles: ['PATIENT'] },
+    { libelle: 'Séjours', url: '/hospitalisation', icone: 'bi-building', roles: ['PATIENT'] },
     { libelle: 'Analyses', url: '/analyses', icone: 'bi-droplet-half', roles: ['MEDECIN', 'LABORANTIN'] },
     { libelle: 'Stock', url: '/medicaments', icone: 'bi-box-seam', roles: ['PHARMACIEN'] },
     { libelle: 'Hospitalisation', url: '/hospitalisation', icone: 'bi-building', roles: ['MEDECIN'] },
