@@ -101,7 +101,13 @@ class TraitementApiIntegrationTest {
     @Test
     @WithMockUser(roles = "MEDECIN")
     void identifiantInconnuRenvoie404() throws Exception {
-        mvc.perform(get("/api/treatments/999")).andExpect(status().isNotFound());
+        // Format Problem Details (RFC 9457)
+        mvc.perform(get("/api/treatments/999"))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.title").value("Ressource introuvable"))
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.instance").value("/api/treatments/999"));
         mvc.perform(get("/api/intakes/999")).andExpect(status().isNotFound());
     }
 
@@ -130,7 +136,34 @@ class TraitementApiIntegrationTest {
 
     @Test
     void sansTokenRenvoie401() throws Exception {
-        mvc.perform(get("/api/treatments")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/treatments"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.title").value("Non authentifié"));
+    }
+
+    @Test
+    @WithMockUser(roles = "MEDECIN")
+    void dateDeFinAvantDebutRenvoie409() throws Exception {
+        LocalDate aujourdhui = LocalDate.now();
+        mvc.perform(post("/api/treatments").contentType(MediaType.APPLICATION_JSON).content("""
+                        {"patientId":"P001","medecinId":"M001","dateDebut":"%s","dateFin":"%s"}
+                        """.formatted(aujourdhui, aujourdhui.minusDays(2))))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.title").value("Règle métier non respectée"));
+    }
+
+    @Test
+    @WithMockUser(roles = "MEDECIN")
+    void pasDePrescriptionDansUnTraitementTermine() throws Exception {
+        LocalDate aujourdhui = LocalDate.now();
+        long id = postEtLireId("/api/treatments", """
+                {"patientId":"P001","medecinId":"M001","dateDebut":"%s","dateFin":"%s","statut":"TERMINE"}
+                """.formatted(aujourdhui.minusDays(10), aujourdhui.minusDays(5)));
+
+        mvc.perform(post("/api/treatments/" + id + "/prescriptions").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"medicamentId\":3,\"posologie\":\"1 comprime\",\"frequenceParJour\":1,\"heuresPrise\":\"08:00\"}"))
+                .andExpect(status().isConflict());
     }
 
     private long creerCommeMedecin(String body) throws Exception {

@@ -1,0 +1,40 @@
+digraph G {
+  graph [rankdir=TB, fontname="DejaVu Sans", fontsize=12, nodesep=0.35, ranksep=0.55, bgcolor="white", label="MediConnect — architecture finale (validation 2)\nappels OpenFeign et événements RabbitMQ : voir 03_communication.png", labelloc=t, fontsize=18, pad=0.3, compound=true];
+  node  [fontname="DejaVu Sans", fontsize=11, shape=box, style="rounded,filled", color="#1F4E79", fillcolor="#EAF2FB", penwidth=1.2];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#555555"];
+
+  user  [label="Utilisateur\n(patient, médecin, pharmacien,\nlaborantin, admin)", shape=ellipse, fillcolor="#FFFFFF"];
+  front [label="Front Angular 21\n:4200 (nginx)", fillcolor="#DDEBF7"];
+  kc    [label="Keycloak 26\n:8180\nrealm mediconnect\n(PKCE, JWT, 5 rôles)", fillcolor="#FCE4D6", color="#C55A11"];
+  gw    [label="API Gateway\n:8080\nvérifie le JWT · routes lb://\nSwagger agrégé", fillcolor="#C9DDF2", penwidth=2];
+  eureka[label="Eureka\n:8761", fillcolor="#E2EFDA", color="#548235"];
+  conf  [label="Config Server\n:8888", fillcolor="#E2EFDA", color="#548235"];
+  rabbit[label="RabbitMQ\n:5672 / 15672\n11 événements · 1 queue par consommateur", fillcolor="#FFF2CC", color="#BF9000"];
+
+  subgraph cluster_ms {
+    label="Microservices (resource servers : JWT revérifié + @PreAuthorize)"; style="rounded,dashed"; color="#1F4E79"; fontsize=12;
+    ms1 [label="MS1 Médicaments\n:8085"]; ms2 [label="MS2 Analyses\n:8082"]; ms3 [label="MS3 Rendez-vous\n:8083"];
+    ms4 [label="MS4 Traitements\n:8084"]; ms5 [label="MS5 Gardes\n:8081"]; ms6 [label="MS6 Hospitalisation\n:8086"];
+    ms7 [label="MS7 Prédiction\nPython · FastAPI\n:8087 (service partagé)", fillcolor="#EDE7F6", color="#5E35B1"];
+  }
+  subgraph cluster_db {
+    label="Une base dédiée par service"; style="rounded,dashed"; color="#7F7F7F"; fontsize=12;
+    node [shape=cylinder, fillcolor="#F2F2F2", color="#7F7F7F"];
+    db1 [label="MySQL\nms1"]; db2 [label="PostgreSQL\nms2"]; db3 [label="MySQL\nms3"]; db4 [label="MySQL\nms4"];
+    db5 [label="MongoDB\nms5"]; db6 [label="PostgreSQL\nms6"]; db7 [label="MongoDB\nms7"];
+  }
+
+  user -> front;
+  front -> kc [label="connexion\n(Authorization Code + PKCE)", style=dashed, color="#C55A11"];
+  front -> gw [label="/api/** + Bearer JWT", penwidth=1.6];
+  gw -> kc [label="JWKS", style=dotted, color="#C55A11", constraint=false];
+  gw -> {ms1 ms2 ms3 ms4 ms5 ms6 ms7} [color="#1F4E79"];
+  ms1 -> db1; ms2 -> db2; ms3 -> db3; ms4 -> db4; ms5 -> db5; ms6 -> db6; ms7 -> db7;
+
+  edge [constraint=true, style=dashed, color="#BF9000", fontcolor="#BF9000"];
+  {ms1 ms2 ms3 ms4 ms5 ms6 ms7} -> rabbit [arrowhead=none, dir=none];
+
+  edge [style=dotted, color="#548235", constraint=false, arrowhead=none];
+  eureka -> gw; conf -> gw;
+  {rank=same; eureka; gw; conf; kc}
+}

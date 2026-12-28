@@ -1,0 +1,26 @@
+sequenceDiagram
+    autonumber
+    title Scénario 3 — Résultat d'analyse critique (MS2 → MS3, MS4, MS6, MS7)
+    actor Lab as Laborantin
+    participant GW as API Gateway
+    participant MS2 as MS2 Analyses
+    participant MQ as RabbitMQ
+    participant MS3 as MS3 Rendez-vous
+    participant MS4 as MS4 Traitements
+    participant MS6 as MS6 Hospitalisation
+    participant MS7 as MS7 Prédiction
+    Lab->>GW: POST /api/analyses/{id}/result (CRITIQUE)
+    GW->>MS2: lb://ms2-analyses
+    MS2->>MS2: enregistre le résultat
+    MS2->>MQ: ResultatDisponible → .ms3 .ms4 .ms6 .ms7 (même eventId)
+    MS2-->>GW: 201 Created
+    par consommateurs indépendants
+        MQ-->>MS3: CRITIQUE → DemandeRendezVous prioritaire
+    and
+        MQ-->>MS4: Rappel RESULTAT pour le patient
+    and
+        MQ-->>MS6: CRITIQUE → AlerteHospitalisation (sans admission automatique)
+    and
+        MQ-->>MS7: historique
+    end
+    Note over MS3,MS6: un message mal formé est ignoré (try/catch) : le consommateur ne s'arrête jamais

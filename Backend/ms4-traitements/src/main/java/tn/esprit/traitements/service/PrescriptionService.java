@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 import tn.esprit.traitements.client.MedicamentClient;
 import tn.esprit.traitements.entity.Prescription;
 import tn.esprit.traitements.entity.Traitement;
+import tn.esprit.traitements.exception.RegleMetierException;
 import tn.esprit.traitements.exception.ResourceNotFoundException;
 import tn.esprit.traitements.repository.PrescriptionRepository;
 
@@ -36,6 +37,11 @@ public class PrescriptionService {
 
     public Prescription create(Long traitementId, Prescription p) {
         Traitement t = traitementService.findById(traitementId);
+        // Regle metier : on ne prescrit que dans un traitement en cours
+        if (t.getStatut() != StatutTraitement.EN_COURS) {
+            throw new RegleMetierException("Impossible d'ajouter une prescription : le traitement "
+                    + t.getId() + " est " + t.getStatut());
+        }
         p.setId(null);
         p.setTraitement(t);
         Prescription saved = repository.save(p);

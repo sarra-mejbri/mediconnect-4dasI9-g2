@@ -1,0 +1,31 @@
+sequenceDiagram
+    autonumber
+    title Scénario 2 — Suivi des prises et rappels du patient (MS4, MS3, MS7)
+    actor Pat as Patient
+    participant FE as Front Angular
+    participant GW as API Gateway
+    participant MS4 as MS4 Traitements
+    participant SCH as MS4 @Scheduled (chaque minute)
+    participant MS3 as MS3 Rendez-vous
+    participant MQ as RabbitMQ
+    participant MS7 as MS7 Prédiction
+    SCH->>MS4: prises PREVUE dans 30 min
+    MS4->>MS4: crée un Rappel PRISE (« Paracetamol 1000mg à 20:00 »)
+    SCH->>MS4: prises PREVUE dépassées de 2 h
+    MS4->>MS4: statut OUBLIEE
+    MS4->>MQ: PriseOubliee → priseOubliee.ms7
+    MQ-->>MS7: observance du patient
+    MS3->>MQ: RendezVousReserve → rendezVousReserve.ms4
+    MQ-->>MS4: @RabbitListener
+    MS4->>MS4: crée un Rappel RENDEZ_VOUS
+    Pat->>FE: page d'accueil
+    FE->>GW: GET /api/reminders (Bearer JWT patient1)
+    GW->>MS4: lb://ms4-traitements
+    MS4->>MS4: patient1 → P001 : uniquement ses rappels
+    MS4-->>FE: 200 rappels
+    Pat->>FE: « J'ai pris mon médicament »
+    FE->>GW: PUT /api/intakes/{id} statut CONFIRMEE
+    GW->>MS4: lb://ms4-traitements
+    MS4->>MQ: PriseConfirmee → priseConfirmee.ms7
+    MS4-->>FE: 200 OK
+    MQ-->>MS7: observance du patient

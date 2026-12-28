@@ -1,0 +1,27 @@
+digraph G {
+  graph [rankdir=LR, fontname="DejaVu Sans", nodesep=0.6, ranksep=1.3, pad=0.3, label="MediConnect — communication entre microservices\nbleu : OpenFeign (synchrone, par nom Eureka, avec repli)   ·   orange : RabbitMQ (asynchrone, 1 queue par consommateur)", labelloc=t, fontsize=15];
+  node [fontname="DejaVu Sans", fontsize=12, shape=box, style="rounded,filled", fillcolor="#EAF2FB", color="#1F4E79", width=1.9, height=0.7];
+  edge [fontname="DejaVu Sans", fontsize=9];
+  ms1 [label="MS1\nMédicaments"]; ms2 [label="MS2\nAnalyses"]; ms3 [label="MS3\nRendez-vous"];
+  ms4 [label="MS4\nTraitements", penwidth=2.2]; ms5 [label="MS5\nGardes"]; ms6 [label="MS6\nHospitalisation"];
+  ms7 [label="MS7 Prédiction\n(FastAPI, partagé)\nécoute 10 queues .ms7", fillcolor="#EDE7F6", color="#5E35B1"];
+
+  edge [color="#2E75B6", fontcolor="#2E75B6", penwidth=1.6];
+  ms4 -> ms1 [label="GET medications/get/{id}"];
+  ms1 -> ms7 [label="GET forecast/medications"];
+  ms3 -> ms4 [label="GET treatments?patientId"];
+  ms6 -> ms3 [label="POST appointments"];
+  ms2 -> ms6 [label="GET admissions?patientId"];
+  ms5 -> ms1 [label="GET pharmacies/get/{id}"];
+  ms5 -> ms6 [label="GET rooms/available"];
+
+  edge [color="#C55A11", fontcolor="#C55A11", style=dashed, penwidth=1.3];
+  ms4 -> ms1 [label="PrescriptionCreee"];
+  ms1 -> ms5 [label="StockFaible"];
+  ms2 -> ms3 [label="ResultatDisponible"];
+  ms2 -> ms4 [label="ResultatDisponible"];
+  ms2 -> ms6 [label="ResultatDisponible"];
+  ms3 -> ms4 [label="RendezVousReserve / Annule"];
+  ms6 -> ms2 [label="AdmissionCreee"];
+  {ms1 ms2 ms3 ms4 ms5 ms6} -> ms7 [color="#BF9000", fontcolor="#BF9000", style=dotted, label=""];
+}

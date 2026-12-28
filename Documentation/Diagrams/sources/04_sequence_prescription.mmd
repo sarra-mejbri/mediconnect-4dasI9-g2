@@ -1,0 +1,40 @@
+sequenceDiagram
+    autonumber
+    title Scénario 1 — Le médecin prescrit un médicament (MS4 → MS1 → MS5/MS7)
+    actor Med as Médecin
+    participant FE as Front Angular
+    participant KC as Keycloak
+    participant GW as API Gateway
+    participant MS4 as MS4 Traitements
+    participant MS1 as MS1 Médicaments
+    participant MQ as RabbitMQ
+    participant MS5 as MS5 Gardes
+    participant MS7 as MS7 Prédiction
+    Med->>FE: ouvre l'application
+    FE->>KC: redirection (Authorization Code + PKCE)
+    KC-->>FE: jeton JWT (rôle MEDECIN)
+    Med->>FE: crée un traitement pour P001
+    FE->>GW: POST /api/treatments (Bearer JWT)
+    GW->>GW: vérifie le JWT
+    GW->>MS4: lb://ms4-traitements
+    MS4->>MS4: @PreAuthorize MEDECIN · règle : dateFin ≥ dateDebut
+    MS4-->>FE: 201 Created (traitement)
+    Med->>FE: ajoute une prescription (médicament 3, 08:00 et 20:00)
+    FE->>GW: POST /api/treatments/{id}/prescriptions
+    GW->>MS4: lb://ms4-traitements
+    MS4->>MS4: génère les prises (7 jours si pas de date de fin)
+    MS4->>MS1: OpenFeign GET /api/medications/get/3
+    alt MS1 disponible
+        MS1-->>MS4: nom, dosage, forme
+    else MS1 arrêté
+        MS4->>MS4: repli : prescription renvoyée avec medicamentId seul
+    end
+    MS4->>MQ: PrescriptionCreee → prescriptionCreee.ms1
+    MS4-->>FE: 201 Created (prescription + médicament)
+    MQ-->>MS1: @RabbitListener prescriptionCreee.ms1
+    MS1->>MS1: stock total sous le seuil ?
+    opt stock faible
+        MS1->>MQ: StockFaible → stockFaible.ms5 + stockFaible.ms7
+        MQ-->>MS5: alerte stock (pharmacies de garde)
+        MQ-->>MS7: historique pour les prévisions
+    end

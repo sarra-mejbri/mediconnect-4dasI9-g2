@@ -1,0 +1,24 @@
+sequenceDiagram
+    autonumber
+    title Scénario 4 — Sécurité (401 / 403) et panne d'un service
+    actor U as Client (Postman ou front)
+    participant GW as API Gateway
+    participant MS4 as MS4 Traitements
+    participant EU as Eureka
+    participant MS1 as MS1 Médicaments
+    U->>GW: GET /api/treatments sans jeton
+    GW-->>U: 401 Unauthorized
+    U->>GW: POST /api/treatments (jeton PATIENT)
+    GW->>MS4: lb://ms4-traitements
+    MS4->>MS4: @PreAuthorize MEDECIN, ADMIN
+    MS4-->>U: 403 Problem Details « Accès refusé »
+    U->>GW: GET /api/treatments/{id} d'un autre patient (jeton patient1)
+    GW->>MS4: lb://ms4-traitements
+    MS4-->>U: 403 « ces données appartiennent à un autre patient »
+    Note over MS1: docker compose stop ms1-medicaments
+    U->>GW: GET /api/prescriptions/1 (jeton MEDECIN)
+    GW->>MS4: lb://ms4-traitements
+    MS4->>EU: où est ms1-medicaments ?
+    EU-->>MS4: aucune instance
+    MS4->>MS4: repli Feign : medicament = null
+    MS4-->>U: 200 prescription sans nom (aucune erreur)

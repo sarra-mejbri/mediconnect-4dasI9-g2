@@ -1,42 +1,147 @@
-# MediConnect - Plateforme Intelligente de Coordination des Services Médicaux
+# MediConnect — Plateforme de coordination des services médicaux
 
-Projet Microservices · Classe : 4 DAS I9 (Année universitaire 2026 – 2027)
+![CI MediConnect](https://github.com/sarra-mejbri/mediconnect-4dasI9-g2/actions/workflows/ci.yml/badge.svg)
+
+Mini-projet du module **Applications Web Distribuées** · Classe **4DASI9** · Groupe 2 · 2026–2027
 
 ## Équipe
-- **Bochra Damak** : MS1 — Médicaments & Pharmacies
-- **Yassine Gasmi** : MS2 — Analyses & Laboratoires
-- **Rawen Aouina** : MS3 — Rendez-vous Médicaux
-- **Sarra Mejbri** : MS4 — Traitements & Rappels
-- **Bechir Belgaied** : MS5 — Gardes & Urgences
-- **Rania Ben Haj Hmida** : MS6 — Hospitalisation & Séjours
-- **Toute l'équipe** : MS7 — Prédiction & Recommandation (Python / FastAPI) & Infrastructure
 
----
+| Membre | Microservice | Base |
+|---|---|---|
+| Bochra Damak | MS1 — Médicaments & pharmacies | MySQL |
+| Yassine Gasmi | MS2 — Analyses & laboratoires | PostgreSQL |
+| Rawen Aouina | MS3 — Rendez-vous médicaux | MySQL |
+| Sarra Mejbri | MS4 — Traitements & rappels | MySQL |
+| Bechir Belgaied | MS5 — Gardes & urgences | MongoDB |
+| Rania Ben Haj Hmida | MS6 — Hospitalisation & séjours | PostgreSQL |
+| Toute l'équipe | MS7 — Prédiction & recommandation (Python / FastAPI, service partagé) | MongoDB |
 
-## Structure du Projet
+L'équipe porte aussi l'infrastructure : Eureka, Config Server, Gateway, Keycloak, RabbitMQ, Docker Compose et le front-end Angular.
+
+## Architecture
+
 ```
-mediconnect-4dasI9-g2/
-├── Backend/
-│   ├── eureka-server/
-│   ├── gateway/
-│   ├── config-server/
-│   ├── ms1-medicaments/        # CRUD complet Médicaments, Pharmacies, Stocks, Réservations
-│   ├── ms2-dons-sang/
-│   ├── ms3-rendez-vous/
-│   ├── ms4-traitements/
-│   ├── ms5-gardes/
-│   ├── ms6-vaccinations/
-│   └── ms7-statistiques/
-├── Frontend/                   # Application Angular
-├── Documentation/
-│   ├── Diagrams/               # Diagrammes UML et d'architecture
-│   ├── Dossier-Technique/      # Dossier technique complet (.docx)
-│   └── Presentation/           # Présentation (.pdf)
-├── docker-compose.yml
-└── README.md
+Angular (4200) ──► Keycloak (8180) : connexion, jeton JWT
+      │
+      ▼  Authorization: Bearer <JWT>
+API Gateway (8080) ── routes lb:// ──► MS1 … MS7
+      │                                 │  OpenFeign (synchrone, par nom Eureka)
+Eureka (8761)   Config Server (8888)    │  RabbitMQ (asynchrone, événements)
+                                        ▼
+                     une base dédiée par microservice
 ```
 
----
+- **Gateway** : point d'entrée unique, vérifie le jeton, route vers les services avec `lb://` (Eureka).
+- **Keycloak** : realm `mediconnect`, client `mediconnect-gateway` (rôles) et `mediconnect-frontend` (PKCE).
+- **Chaque microservice** revérifie le jeton et contrôle les rôles (`@PreAuthorize`).
+- **Communication** : contrat complet dans [Documentation/Communication.md](Documentation/Communication.md).
+- **Diagrammes** : [Documentation/Diagrams](Documentation/Diagrams).
 
-## Microservice MS1 - Médicaments & Pharmacies
-Consultez la documentation spécifique dans [Backend/ms1-medicaments/README.md](Backend/ms1-medicaments/README.md) pour les détails d'implémentation, les endpoints REST, les règles de validation et la documentation Swagger UI (`http://localhost:8081/swagger-ui.html`).
+## Lancer le projet
+
+Prérequis : Docker Desktop, Java 17, Maven, Node.js 22.
+
+```bash
+# 1. Construire les jar des microservices Spring
+cd Backend
+mvn clean package -DskipTests
+cd ..
+
+# 2. Construire le front
+cd Frontend/mediconnect-frontend
+npm install
+npx ng build
+cd ../..
+
+# 3. Tout démarrer (bases, Keycloak, RabbitMQ, Eureka, Config Server, Gateway, MS1 à MS7, front)
+docker compose up -d --build
+
+# Suivre l'état
+docker compose ps
+docker compose logs -f ms4-traitements
+
+# Arrêter
+docker compose down          # garde les données
+docker compose down -v       # supprime aussi les bases
+```
+
+Le premier démarrage prend quelques minutes : les services attendent le Config Server, puis s'enregistrent dans Eureka. Une erreur « service indisponible » juste après le démarrage est normale ; il suffit d'attendre que tous les services soient **UP** dans Eureka.
+
+## Adresses et ports
+
+| Composant | URL / port |
+|---|---|
+| Front Angular | http://localhost:4200 |
+| API Gateway | http://localhost:8080 |
+| Swagger de tous les services (via la Gateway) | http://localhost:8080/swagger-ui.html |
+| Eureka | http://localhost:8761 |
+| Config Server | http://localhost:8888 |
+| Keycloak (console admin : `admin` / `admin`) | http://localhost:8180 |
+| RabbitMQ (`guest` / `guest`) | http://localhost:15673 |
+| MS1 Médicaments | 8085 |
+| MS2 Analyses | 8082 |
+| MS3 Rendez-vous | 8083 |
+| MS4 Traitements | 8084 |
+| MS5 Gardes | 8081 |
+| MS6 Hospitalisation | 8086 |
+| MS7 Prédiction | 8087 |
+| MySQL / PostgreSQL / MongoDB (depuis le PC) | 3307 / 5433 / 27018 |
+
+Les ports des microservices sont ouverts pour le débogage ; en fonctionnement normal, **tous les appels passent par la Gateway (8080)**.
+
+## Comptes de test (realm `mediconnect`)
+
+Mot de passe = nom d'utilisateur.
+
+| Utilisateur | Rôle | Code utilisé dans les services |
+|---|---|---|
+| `patient1` | PATIENT | `P001` |
+| `medecin1` | MEDECIN | `M001` |
+| `pharmacien1` | PHARMACIEN | — |
+| `laborantin1` | LABORANTIN | — |
+| `admin1` | ADMIN | — |
+
+Convention : `patientN` → `PNNN`, `medecinN` → `MNNN`.
+
+Le realm est importé automatiquement au démarrage depuis [Documentation/keycloak/mediconnect-realm.json](Documentation/keycloak/mediconnect-realm.json), avec le thème de connexion MediConnect.
+
+## Tester les API
+
+- **Postman** : importer [Documentation/MediConnect.postman_collection.json](Documentation/MediConnect.postman_collection.json). La requête « 0. Obtenir un token » remplit automatiquement la variable `token` ; le dossier « Sécurité » montre le **401** (sans jeton) et le **403** (mauvais rôle).
+- **Swagger** : http://localhost:8080/swagger-ui.html, choisir le service en haut à droite, bouton **Authorize** pour coller le jeton.
+- Les erreurs sont renvoyées au format **Problem Details** (`application/problem+json`).
+
+## Intégration continue
+
+Le workflow [.github/workflows/ci.yml](.github/workflows/ci.yml) (GitHub Actions) s'exécute à chaque push et pull request vers `main` : build et tests de MS4, construction de son image Docker, build du front Angular et vérification du `docker-compose.yml`. Les résultats sont dans l'onglet **Actions** du dépôt.
+
+## Organisation Git
+
+- `main` est protégée : fusion uniquement par pull request avec une approbation.
+- Une branche par microservice (`ms1-medicaments`, `ms4-traitements`, …).
+- Version finale : tag **`v2.0`**.
+
+## Écarts par rapport à la conception (validation 1)
+
+| Conception (validation 1) | Réalisation finale | Justification |
+|---|---|---|
+| Certains services seulement producteurs ou seulement consommateurs d'événements | **Chaque microservice est à la fois producteur et consommateur** RabbitMQ (11 événements) | Mettre en œuvre toute la communication asynchrone vue en cours dans chaque service |
+| Rappels de MS4 limités aux événements reçus | Génération automatique des prises et **tâche planifiée** (`@Scheduled`) : prises oubliées et rappels 30 min avant | Rendre les rappels réellement utiles au patient |
+| Seule la Gateway exposée | Ports des services et des bases aussi ouverts sur le PC | Débogage et démonstration ; les appels applicatifs passent toujours par la Gateway |
+| — | Erreurs au format Problem Details, DTO + mapper, tests d'intégration (H2, MockMvc) | Qualité des API demandée en validation 2 |
+| — | Intégration continue GitHub Actions | Valeur ajoutée |
+
+_Chaque membre complète ce tableau avec les écarts propres à son microservice._
+
+## Documentation
+
+| Document | Emplacement |
+|---|---|
+| Contrat de communication (Feign, RabbitMQ) | `Documentation/Communication.md` |
+| Sécurité Keycloak | `Documentation/Keycloak.md` |
+| Export du realm | `Documentation/keycloak/mediconnect-realm.json` |
+| Collection Postman | `Documentation/MediConnect.postman_collection.json` |
+| Diagrammes (architecture, séquences, classes) | `Documentation/Diagrams/` |
+| Dossier technique | `Documentation/Dossier-Technique/` |
+| Présentation | `Documentation/Presentation/` |
+| Guide de l'équipe | `Documentation/MediConnect-Guide-Equipe.pdf` |

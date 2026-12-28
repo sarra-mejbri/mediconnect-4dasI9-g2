@@ -1,0 +1,76 @@
+# Integration continue MediConnect (valeur ajoutee : CI/CD avec GitHub Actions)
+# A chaque push ou pull request vers main :
+#   1. MS4 : compilation + tests (JUnit, H2, MockMvc) + construction de l'image Docker
+#   2. Front Angular : npm ci + ng build
+#   3. docker-compose.yml : verification de la syntaxe
+# Resultat visible dans l'onglet "Actions" du depot et sur chaque pull request.
+name: CI MediConnect
+
+on:
+  push:
+    branches: [ main, ms4-traitements ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:        # bouton "Run workflow" pour la demo
+
+jobs:
+  ms4-traitements:
+    name: MS4 Traitements (build + tests + image Docker)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Backend/ms4-traitements
+    steps:
+      - name: Recuperer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Compiler et lancer les tests
+        run: mvn -B verify
+
+      - name: Publier le rapport des tests
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapport-tests-ms4
+          path: Backend/ms4-traitements/target/surefire-reports/
+
+      - name: Construire l'image Docker (Dockerfile de l'atelier)
+        run: docker build -t mediconnect-ms4-traitements:ci .
+
+  frontend:
+    name: Front Angular (build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Frontend/mediconnect-frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Installer Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: Frontend/mediconnect-frontend/package-lock.json
+
+      - name: Installer les dependances
+        run: npm ci
+
+      - name: Compiler le front
+        run: npx ng build
+
+  docker-compose:
+    name: Verification docker-compose.yml
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Valider la syntaxe du fichier compose
+        run: docker compose -f docker-compose.yml config --quiet
