@@ -1,0 +1,14 @@
+{
+  "vhosts": [
+    { "name": "/" }
+  ],
+  "queues": [
+    { "name": "resultatDisponible.ms3", "vhost": "/", "durable": true, "auto_delete": false, "arguments": {} },
+    { "name": "resultatDisponible.ms4", "vhost": "/", "durable": true, "auto_delete": false, "arguments": {} },
+    { "name": "resultatDisponible.ms7", "vhost": "/", "durable": true, "auto_delete": false, "arguments": {} },
+    { "name": "rendezVousReserve.ms4", "vhost": "/", "durable": true, "auto_delete": false, "arguments": {} },
+    { "name": "rendezVousReserve.ms7", "vhost": "/", "durable": true, "auto_delete": false, "arguments": {} },
+    { "name": "rendezVousAnnule.ms4", "vhost": "/", "durable": true, "auto_delete": false, "arguments": {} },
+    { "name": "rendezVousAnnule.ms7", "vhost": "/", "durable": true, "auto_delete": false, "arguments": {} }
+  ]
+}

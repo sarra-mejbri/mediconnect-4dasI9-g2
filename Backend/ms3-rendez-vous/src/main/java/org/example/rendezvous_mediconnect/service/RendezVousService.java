@@ -1,18 +1,22 @@
 package org.example.rendezvous_mediconnect.service;
 
+import org.example.rendezvous_mediconnect.api.dto.DemandeRendezVousResponse;
 import org.example.rendezvous_mediconnect.api.dto.RendezVousResponse;
 import org.example.rendezvous_mediconnect.api.dto.RendezVousUpdateRequest;
 import org.example.rendezvous_mediconnect.api.dto.ReservationRequest;
 import org.example.rendezvous_mediconnect.api.dto.StatutRequest;
 import org.example.rendezvous_mediconnect.client.TreatmentClient;
+import org.example.rendezvous_mediconnect.client.TreatmentDto;
 import org.example.rendezvous_mediconnect.domain.Creneau;
 import org.example.rendezvous_mediconnect.domain.Medecin;
 import org.example.rendezvous_mediconnect.domain.RendezVous;
 import org.example.rendezvous_mediconnect.domain.StatutRendezVous;
 import org.example.rendezvous_mediconnect.producer.RendezVousProducer;
 import org.example.rendezvous_mediconnect.repository.CreneauRepository;
+import org.example.rendezvous_mediconnect.repository.DemandeRendezVousRepository;
 import org.example.rendezvous_mediconnect.repository.MedecinRepository;
 import org.example.rendezvous_mediconnect.repository.RendezVousRepository;
+import org.example.rendezvous_mediconnect.security.UtilisateurConnecte;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.access.AccessDeniedException;
@@ -35,17 +39,20 @@ public class RendezVousService {
     private final MedecinRepository medecinRepository;
     private final RendezVousProducer rendezVousProducer;
     private final TreatmentClient treatmentClient;
+    private final DemandeRendezVousRepository demandeRepository;
 
     public RendezVousService(RendezVousRepository rendezVousRepository,
                              CreneauRepository creneauRepository,
                              MedecinRepository medecinRepository,
                              RendezVousProducer rendezVousProducer,
-                             TreatmentClient treatmentClient) {
+                             TreatmentClient treatmentClient,
+                             DemandeRendezVousRepository demandeRepository) {
         this.rendezVousRepository = rendezVousRepository;
         this.creneauRepository = creneauRepository;
         this.medecinRepository = medecinRepository;
         this.rendezVousProducer = rendezVousProducer;
         this.treatmentClient = treatmentClient;
+        this.demandeRepository = demandeRepository;
     }
 
     @Transactional
@@ -98,9 +105,7 @@ public class RendezVousService {
         }
         if (hasRole(auth, "MEDECIN")) {
             return all.stream()
-                    .filter(rdv -> rdv.getCreneau() != null
-                            && rdv.getCreneau().getMedecin() != null
-                            && userId.equals(rdv.getCreneau().getMedecin().getUserId()))
+                    .filter(rdv -> medecinCorrespond(rdv, userId))
                     .map(RendezVousService::toResponse)
                     .toList();
         }
@@ -189,7 +194,12 @@ public class RendezVousService {
         return toResponse(rendezVous);
     }
     // Appel synchrone OpenFeign vers MS4 avec tolérance aux pannes
-    public List getPatientTreatments(String patientId) {
+    @Transactional(readOnly = true)
+    public List<DemandeRendezVousResponse> demandesPrioritaires() {
+        return demandeRepository.findAll().stream().map(DemandeRendezVousResponse::from).toList();
+    }
+
+    public List<TreatmentDto> getPatientTreatments(String patientId) {
         try {
             return treatmentClient.getTreatmentsByPatient(patientId);
         } catch (Exception e) {
@@ -197,6 +207,14 @@ public class RendezVousService {
             return Collections.emptyList();
         }
     }
+    private boolean medecinCorrespond(RendezVous rdv, String identite) {
+        if (rdv.getCreneau() == null || rdv.getCreneau().getMedecin() == null || identite == null) return false;
+        String userId = rdv.getCreneau().getMedecin().getUserId();
+        String code = UtilisateurConnecte.toMedecinCode(userId);
+        String identiteCode = UtilisateurConnecte.toMedecinCode(identite);
+        return identite.equals(userId) || identite.equals(code) || (!identiteCode.isBlank() && identiteCode.equals(code));
+    }
+
     private boolean hasRole(Authentication auth, String role) {
         return auth != null && auth.getAuthorities().stream()
                 .anyMatch(a -> a.getAuthority().equals("ROLE_" + role));
@@ -208,10 +226,7 @@ public class RendezVousService {
         if (hasRole(auth, "PATIENT") && userId.equals(rdv.getPatientId())) {
             return;
         }
-        if (hasRole(auth, "MEDECIN")
-                && rdv.getCreneau() != null
-                && rdv.getCreneau().getMedecin() != null
-                && userId.equals(rdv.getCreneau().getMedecin().getUserId())) {
+        if (hasRole(auth, "MEDECIN") && medecinCorrespond(rdv, userId)) {
             return;
         }
         throw new AccessDeniedException("Accès refusé : ce rendez-vous ne vous appartient pas.");

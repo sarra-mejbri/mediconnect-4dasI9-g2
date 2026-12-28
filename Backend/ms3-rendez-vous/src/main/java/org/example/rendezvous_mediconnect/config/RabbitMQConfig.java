@@ -4,6 +4,10 @@ import org.springframework.amqp.core.Queue;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+/**
+ * MS3 ne declare que la queue qu'il ecoute.
+ * rendezVousReserve.ms4 / .ms7 et rendezVousAnnule.ms4 sont declarees par leurs consommateurs.
+ */
 @Configuration
 public class RabbitMQConfig {
 
@@ -16,25 +20,5 @@ public class RabbitMQConfig {
     @Bean
     public Queue resultatDisponibleMs3Queue() {
         return new Queue(QUEUE_RESULTAT_DISPONIBLE_MS3, true);
-    }
-
-    @Bean
-    public Queue rdvReserveMs4Queue() {
-        return new Queue(QUEUE_RDV_RESERVE_MS4, true);
-    }
-
-    @Bean
-    public Queue rdvReserveMs7Queue() {
-        return new Queue(QUEUE_RDV_RESERVE_MS7, true);
-    }
-
-    @Bean
-    public Queue rdvAnnuleMs4Queue() {
-        return new Queue(QUEUE_RDV_ANNULE_MS4, true);
-    }
-
-    @Bean
-    public Queue rdvAnnuleMs7Queue() {
-        return new Queue(QUEUE_RDV_ANNULE_MS7, true);
     }
 }
