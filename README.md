@@ -86,6 +86,7 @@ Le premier démarrage prend quelques minutes : les services attendent le Config 
 | MS6 Hospitalisation | 8086 |
 | MS7 Prédiction | 8087 |
 | MySQL / PostgreSQL / MongoDB (depuis le PC) | 3307 / 5433 / 27018 |
+| Redis, cache de MS1 (depuis le PC) | 6380 |
 
 Les ports des microservices sont ouverts pour le débogage ; en fonctionnement normal, **tous les appels passent par la Gateway (8080)**.
 
@@ -154,6 +155,7 @@ La règle de protection de `main` exige que la CI soit verte avant de fusionner 
 | MS3 : seulement producteur d'événements | Écoute aussi `ResultatDisponible` : un résultat critique crée une **demande de rendez-vous prioritaire** (`GET /api/appointments/requests`) | Proposer vite un rendez-vous à un patient à risque |
 | MS3 : réservation par le patient | Le médecin et l'admin peuvent aussi réserver pour un patient | Rendez-vous de suivi demandé par MS6 à la sortie |
 | — | MS6 : supervision **Prometheus + Grafana** (http://localhost:3000) : chambres, patients hospitalisés, alertes, temps de réponse | Valeur ajoutée |
+| — | MS1 : cache **Redis** des médicaments et des pharmacies (vidé à chaque modification, 10 minutes maximum) ; si Redis est arrêté, MS1 continue avec MySQL | Valeur ajoutée |
 
 _Chaque membre complète ce tableau avec les écarts propres à son microservice._
 
