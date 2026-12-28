@@ -84,7 +84,7 @@
           <div class="prise d-flex align-items-center gap-2 flex-wrap">
             <span class="heure">{{ prise.datePrevue | date: 'HH:mm' }}</span>
             <span class="flex-grow-1"></span>
-            @if (prise.statut === 'PREVUE' && peutModifierPrise()) {
+            @if (peutAgirSur(prise)) {
               <button class="btn btn-mc btn-sm" (click)="marquerPrise(p.id!, prise, 'CONFIRMEE')"><i class="bi bi-check2"></i> C’est fait</button>
               <button class="btn btn-mc-light btn-sm" (click)="marquerPrise(p.id!, prise, 'OUBLIEE')">Oubliée</button>
             } @else {

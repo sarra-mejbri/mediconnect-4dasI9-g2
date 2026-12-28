@@ -13,7 +13,9 @@
         "exec": [
           "const d = new Date(); const f = x => x.toISOString().slice(0,10);",
           "pm.collectionVariables.set('aujourdhui', f(d));",
-          "const d7 = new Date(d); d7.setDate(d.getDate()+7); pm.collectionVariables.set('dans7jours', f(d7));"
+          "const d7 = new Date(d); d7.setDate(d.getDate()+7); pm.collectionVariables.set('dans7jours', f(d7));",
+          "const p2 = n => String(n).padStart(2,'0'); const loc = x => `${x.getFullYear()}-${p2(x.getMonth()+1)}-${p2(x.getDate())}T${p2(x.getHours())}:${p2(x.getMinutes())}:00`;",
+          "pm.collectionVariables.set('maintenant', loc(new Date(Date.now() - 10*60*1000)));"
         ]
       }
     }
@@ -746,7 +748,58 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Statut 200', () => pm.response.to.have.status(200));",
-                  "pm.collectionVariables.set('priseId', pm.response.json()[0].id);"
+                  "pm.collectionVariables.set('priseId', pm.response.json()[0].id);",
+                  "const l = pm.response.json(); pm.collectionVariables.set('priseFutureId', l[l.length-1].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3b. Medecin : planifier une prise maintenant",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/prescriptions/{{prescriptionId}}/intakes",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "prescriptions",
+                "{{prescriptionId}}",
+                "intakes"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_medecin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"datePrevue\": \"{{maintenant}}\",\n  \"statut\": \"PREVUE\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('priseId', pm.response.json().id);"
                 ]
               }
             }
@@ -785,7 +838,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"datePrevue\": \"{{aujourdhui}}T08:00:00\",\n  \"datePrise\": \"{{aujourdhui}}T08:05:00\",\n  \"statut\": \"CONFIRMEE\"\n}"
+              "raw": "{\n  \"datePrevue\": \"{{maintenant}}\",\n  \"datePrise\": \"{{maintenant}}\",\n  \"statut\": \"CONFIRMEE\"\n}"
             }
           },
           "event": [
@@ -794,7 +847,106 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Statut 200', () => pm.response.to.have.status(200));"
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Prise confirmee (evenement PriseConfirmee vers MS7)', () => pm.expect(pm.response.json().statut).to.eql('CONFIRMEE'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4b. Regle metier : une prise confirmee ne redevient pas oubliee (409)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/intakes/{{priseId}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "intakes",
+                "{{priseId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_patient}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"datePrevue\": \"{{maintenant}}\",\n  \"statut\": \"OUBLIEE\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Problem Details', () => pm.expect(pm.response.json().title).to.eql('Règle métier non respectée'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4c. Regle metier : confirmer une prise future (409)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/intakes/{{priseFutureId}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "intakes",
+                "{{priseFutureId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_patient}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"datePrevue\": \"{{dans7jours}}T20:00:00\",\n  \"statut\": \"CONFIRMEE\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Problem Details', () => pm.expect(pm.response.json().title).to.eql('Règle métier non respectée'));"
                 ]
               }
             }
@@ -1004,6 +1156,152 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Statut 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10. Medecin : terminer le traitement",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/treatments/{{traitementId}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "treatments",
+                "{{traitementId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_medecin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"P001\",\n  \"medecinId\": \"M001\",\n  \"dateDebut\": \"{{aujourdhui}}\",\n  \"dateFin\": \"{{dans7jours}}\",\n  \"statut\": \"TERMINE\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11. Regle metier : un traitement termine ne redemarre pas (409)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/treatments/{{traitementId}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "treatments",
+                "{{traitementId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_medecin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"P001\",\n  \"medecinId\": \"M001\",\n  \"dateDebut\": \"{{aujourdhui}}\",\n  \"dateFin\": \"{{dans7jours}}\",\n  \"statut\": \"EN_COURS\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Problem Details', () => pm.expect(pm.response.json().title).to.eql('Règle métier non respectée'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "12. Regle metier : les prises d'un traitement termine sont figees (409)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/intakes/{{priseFutureId}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "intakes",
+                "{{priseFutureId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_patient}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"datePrevue\": \"{{dans7jours}}T20:00:00\",\n  \"statut\": \"OUBLIEE\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Problem Details', () => pm.expect(pm.response.json().title).to.eql('Règle métier non respectée'));"
                 ]
               }
             }
@@ -2922,6 +3220,14 @@
     },
     {
       "key": "analyseId",
+      "value": ""
+    },
+    {
+      "key": "maintenant",
+      "value": ""
+    },
+    {
+      "key": "priseFutureId",
       "value": ""
     }
   ]
