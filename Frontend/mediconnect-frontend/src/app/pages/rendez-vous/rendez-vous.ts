@@ -1,7 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Creneau, Medecin, RendezVous as RendezVousModel, StatutRendezVous } from '../../models/rendez-vous';
+import { Creneau, DemandeRendezVous, Medecin, RendezVous as RendezVousModel, StatutRendezVous } from '../../models/rendez-vous';
 import { RendezVousService } from '../../services/rendez-vous-service';
 import { AuthService } from '../../services/auth-service';
 import { messageErreur } from '../../services/erreur';
@@ -33,6 +33,9 @@ export class RendezVous implements OnInit {
   creneauChoisi = signal<Creneau | null>(null);
   motif = signal('');
 
+  // Resultats d'analyse critiques : patients a recevoir rapidement (medecin, admin)
+  demandes = signal<DemandeRendezVous[]>([]);
+
   // Rendez-vous
   rendezVous = signal<RendezVousModel[]>([]);
   mesRendezVous = computed(() =>
@@ -48,6 +51,7 @@ export class RendezVous implements OnInit {
   ngOnInit(): void {
     this.rechercher();
     this.chargerRendezVous();
+    if (this.peutGerer()) this.chargerDemandes();
   }
 
   rechercher(): void {
@@ -97,6 +101,20 @@ export class RendezVous implements OnInit {
   changerStatut(rdv: RendezVousModel, statut: StatutRendezVous): void {
     this.rendezVousService.changerStatut(rdv.id, statut).subscribe({
       next: () => this.chargerRendezVous(),
+      error: (e) => this.erreur.set(messageErreur(e)),
+    });
+  }
+
+  marquerTraitee(demande: DemandeRendezVous): void {
+    this.rendezVousService.marquerDemandeTraitee(demande.id).subscribe({
+      next: () => this.chargerDemandes(),
+      error: (e) => this.erreur.set(messageErreur(e)),
+    });
+  }
+
+  private chargerDemandes(): void {
+    this.rendezVousService.getDemandes().subscribe({
+      next: (liste) => this.demandes.set(liste),
       error: (e) => this.erreur.set(messageErreur(e)),
     });
   }

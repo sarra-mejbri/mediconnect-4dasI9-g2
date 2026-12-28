@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { Creneau, Medecin, RendezVous, StatutRendezVous } from '../models/rendez-vous';
+import { Creneau, DemandeRendezVous, Medecin, RendezVous, StatutRendezVous } from '../models/rendez-vous';
 
 // MS3 via la Gateway
 @Injectable({
@@ -23,6 +23,15 @@ export class RendezVousService {
 
   getRendezVous(): Observable<RendezVous[]> {
     return this.http.get<RendezVous[]>('/api/appointments');
+  }
+
+  // Medecin et admin seulement
+  getDemandes(): Observable<DemandeRendezVous[]> {
+    return this.http.get<DemandeRendezVous[]>('/api/appointments/requests');
+  }
+
+  marquerDemandeTraitee(id: number): Observable<void> {
+    return this.http.patch<void>(`/api/appointments/requests/${id}/done`, {});
   }
 
   reserver(patientId: string, creneauId: number, motif: string): Observable<RendezVous> {
