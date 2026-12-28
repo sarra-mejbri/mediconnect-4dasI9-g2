@@ -31,7 +31,8 @@ class ServiceUrgenceServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new ServiceUrgenceService(repository, zoneService);
+        service = new ServiceUrgenceService(repository, zoneService,
+                org.mockito.Mockito.mock(tn.esprit.gardes.integration.Partenaires.class));
         Zone zone = Zone.builder().id(1L).nom("Centre-ville").ville("Tunis")
                 .latitude(36.8065).longitude(10.1815).build();
         urgence = ServiceUrgence.builder().id(4L).nom("Hopital Charles Nicolle")

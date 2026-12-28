@@ -14,6 +14,7 @@ public record ServiceUrgenceResponse(
         Long zoneId,
         String zone,
         String ville,
-        Double distanceKm
+        Double distanceKm,
+        Integer chambresDisponibles
 ) {
 }

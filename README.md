@@ -12,7 +12,7 @@ Mini-projet du module **Applications Web Distribuées** · Classe **4DASI9** · 
 | Yassine Gasmi | MS2 — Analyses & laboratoires | PostgreSQL |
 | Rawen Aouina | MS3 — Rendez-vous médicaux | MySQL |
 | Sarra Mejbri | MS4 — Traitements & rappels | MySQL |
-| Bechir Belgaied | MS5 — Gardes & urgences | MongoDB |
+| Bechir Belgaied | MS5 — Gardes & urgences | PostgreSQL |
 | Rania Ben Haj Hmida | MS6 — Hospitalisation & séjours | PostgreSQL |
 | Toute l'équipe | MS7 — Prédiction & recommandation (Python / FastAPI, service partagé) | MongoDB |
 
@@ -134,6 +134,8 @@ La règle de protection de `main` exige que la CI soit verte avant de fusionner 
 
 | Conception (validation 1) | Réalisation finale | Justification |
 |---|---|---|
+| MS5 : MongoDB | PostgreSQL avec JPA pour les zones, gardes, urgences et alertes | Relations entre les zones et les gardes, intégrité des références et transactions |
+| MS5 : disponibilité des urgences | Nombre global de chambres libres fourni par MS6, absent si MS6 est indisponible | MS6 ne fournit pas de correspondance entre une chambre et un établissement de MS5 |
 | Certains services seulement producteurs ou seulement consommateurs d'événements | **Chaque microservice est à la fois producteur et consommateur** RabbitMQ (11 événements) | Mettre en œuvre toute la communication asynchrone vue en cours dans chaque service |
 | Rappels de MS4 limités aux événements reçus | Génération automatique des prises et **tâche planifiée** (`@Scheduled`) : prises oubliées et rappels 30 min avant | Rendre les rappels réellement utiles au patient |
 | Seule la Gateway exposée | Ports des services et des bases aussi ouverts sur le PC | Débogage et démonstration ; les appels applicatifs passent toujours par la Gateway |

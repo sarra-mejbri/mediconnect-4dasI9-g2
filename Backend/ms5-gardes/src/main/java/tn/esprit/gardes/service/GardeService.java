@@ -13,6 +13,9 @@ import tn.esprit.gardes.repository.GardeRepository;
 
 import java.time.LocalDate;
 import java.util.List;
+import org.springframework.context.ApplicationEventPublisher;
+import tn.esprit.gardes.integration.CommunicationGardes;
+import tn.esprit.gardes.service.RechercheGardes.Fiche;
 
 @Service
 @RequiredArgsConstructor
@@ -21,6 +24,9 @@ public class GardeService {
 
     private final GardeRepository repository;
     private final ZoneService zoneService;
+    private final RechercheGardes recherche;
+    private final CommunicationGardes communication;
+    private final ApplicationEventPublisher events;
 
     public GardeResponse create(GardeRequest request) {
         validateHours(request);
@@ -33,17 +39,19 @@ public class GardeService {
                 .heureDebut(request.heureDebut())
                 .heureFin(request.heureFin())
                 .build();
-        return toResponse(repository.save(garde));
+        Garde saved = repository.save(garde);
+        events.publishEvent(new CommunicationGardes.GardePlanifiee(saved));
+        return toResponse(recherche.fiche(saved));
     }
 
     @Transactional(readOnly = true)
     public List<GardeResponse> findAll() {
-        return repository.findAll().stream().map(this::toResponse).toList();
+        return recherche.fiches(repository.findAll()).stream().map(this::toResponse).toList();
     }
 
     @Transactional(readOnly = true)
     public GardeResponse findById(Long id) {
-        return toResponse(getEntity(id));
+        return toResponse(recherche.fiche(getEntity(id)));
     }
 
     @Transactional(readOnly = true)
@@ -54,7 +62,7 @@ public class GardeService {
         if (date == null) {
             throw new IllegalArgumentException("Le parametre date est obligatoire");
         }
-        return repository.findByZone_NomIgnoreCaseAndDateOrderByHeureDebut(zone.trim(), date)
+        return recherche.parZoneEtDate(zone.trim(), date)
                 .stream().map(this::toResponse).toList();
     }
 
@@ -67,7 +75,7 @@ public class GardeService {
         garde.setDate(request.date());
         garde.setHeureDebut(request.heureDebut());
         garde.setHeureFin(request.heureFin());
-        return toResponse(repository.save(garde));
+        return toResponse(recherche.fiche(repository.save(garde)));
     }
 
     public void delete(Long id) {
@@ -96,9 +104,11 @@ public class GardeService {
         }
     }
 
-    private GardeResponse toResponse(Garde garde) {
-        Zone zone = garde.getZone();
-        return new GardeResponse(garde.getId(), garde.getPharmacieId(), garde.getDate(),
-                garde.getHeureDebut(), garde.getHeureFin(), zone.getId(), zone.getNom(), zone.getVille());
+    private GardeResponse toResponse(Fiche fiche) {
+        var pharmacie = fiche.pharmacie();
+        return new GardeResponse(fiche.id(), pharmacie.id(), fiche.date(),
+                fiche.debut(), fiche.fin(), fiche.zoneId(), fiche.zone(), fiche.ville(),
+                pharmacie.nom(), pharmacie.adresse(), pharmacie.ville(), pharmacie.telephone(),
+                communication.stockFaible(pharmacie.id()));
     }
 }

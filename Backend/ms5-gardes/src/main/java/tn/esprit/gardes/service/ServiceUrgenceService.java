@@ -11,6 +11,7 @@ import tn.esprit.gardes.exception.ResourceNotFoundException;
 import tn.esprit.gardes.repository.ServiceUrgenceRepository;
 
 import java.util.List;
+import tn.esprit.gardes.integration.Partenaires;
 
 @Service
 @RequiredArgsConstructor
@@ -21,6 +22,7 @@ public class ServiceUrgenceService {
 
     private final ServiceUrgenceRepository repository;
     private final ZoneService zoneService;
+    private final Partenaires partenaires;
 
     public ServiceUrgenceResponse create(ServiceUrgenceRequest request) {
         ServiceUrgence entity = new ServiceUrgence();
@@ -41,9 +43,11 @@ public class ServiceUrgenceService {
     @Transactional(readOnly = true)
     public List<ServiceUrgenceResponse> findNearest(double latitude, double longitude, double rayonKm) {
         validateCoordinates(latitude, longitude, rayonKm);
-        return repository.findNearest(latitude, longitude, rayonKm).stream()
+        List<ServiceUrgence> services = repository.findNearest(latitude, longitude, rayonKm);
+        Integer chambres = services.isEmpty() ? null : partenaires.chambresDisponibles();
+        return services.stream()
                 .map(entity -> toResponse(entity,
-                        distanceKm(latitude, longitude, entity.getLatitude(), entity.getLongitude())))
+                        distanceKm(latitude, longitude, entity.getLatitude(), entity.getLongitude()), chambres))
                 .toList();
     }
 
@@ -74,11 +78,15 @@ public class ServiceUrgenceService {
     }
 
     private ServiceUrgenceResponse toResponse(ServiceUrgence entity, Double distanceKm) {
+        return toResponse(entity, distanceKm, null);
+    }
+
+    private ServiceUrgenceResponse toResponse(ServiceUrgence entity, Double distanceKm, Integer chambres) {
         Zone zone = entity.getZone();
         Double roundedDistance = distanceKm == null ? null : Math.round(distanceKm * 100.0) / 100.0;
         return new ServiceUrgenceResponse(entity.getId(), entity.getNom(), entity.getType(),
                 entity.getAdresse(), entity.getLatitude(), entity.getLongitude(), entity.getTelephone(),
-                entity.isOuvert24h(), zone.getId(), zone.getNom(), zone.getVille(), roundedDistance);
+                entity.isOuvert24h(), zone.getId(), zone.getNom(), zone.getVille(), roundedDistance, chambres);
     }
 
     private void validateCoordinates(double latitude, double longitude, double rayonKm) {

@@ -11,10 +11,21 @@ INSERT INTO services_urgence (id, nom, type, adresse, latitude, longitude, telep
 ON CONFLICT DO NOTHING;
 
 INSERT INTO gardes (id, pharmacie_id, date, heure_debut, heure_fin, zone_id) VALUES
-(1, 101, '2026-12-05', '08:00:00', '20:00:00', 1),
-(2, 102, '2026-12-05', '20:00:00', '08:00:00', 2),
-(3, 201, '2026-12-06', '08:00:00', '20:00:00', 3)
+(1, 1, '2026-12-05', '08:00:00', '20:00:00', 1),
+(2, 2, '2026-12-05', '20:00:00', '08:00:00', 2),
+(3, 4, '2026-12-06', '08:00:00', '20:00:00', 3)
 ON CONFLICT DO NOTHING;
+
+-- Corriger uniquement les anciennes lignes de démonstration strictement identiques.
+UPDATE gardes SET pharmacie_id = 1
+WHERE (id, pharmacie_id, date, heure_debut, heure_fin, zone_id) =
+      (1, 101, DATE '2026-12-05', TIME '08:00', TIME '20:00', 1);
+UPDATE gardes SET pharmacie_id = 2
+WHERE (id, pharmacie_id, date, heure_debut, heure_fin, zone_id) =
+      (2, 102, DATE '2026-12-05', TIME '20:00', TIME '08:00', 2);
+UPDATE gardes SET pharmacie_id = 4
+WHERE (id, pharmacie_id, date, heure_debut, heure_fin, zone_id) =
+      (3, 201, DATE '2026-12-06', TIME '08:00', TIME '20:00', 3);
 
 SELECT setval(pg_get_serial_sequence('zones', 'id'), (SELECT MAX(id) FROM zones));
 SELECT setval(pg_get_serial_sequence('services_urgence', 'id'), (SELECT MAX(id) FROM services_urgence));

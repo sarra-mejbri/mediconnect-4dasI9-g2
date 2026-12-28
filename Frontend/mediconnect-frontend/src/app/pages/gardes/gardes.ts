@@ -1,10 +1,10 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { toObservable, takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { catchError, of, switchMap } from 'rxjs';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Garde, ServiceUrgence, Zone } from '../../models/garde';
-import { Pharmacie } from '../../models/medicament';
 import { GardeService } from '../../services/garde-service';
-import { MedicamentService } from '../../services/medicament-service';
 import { aujourdhui, messageErreur } from '../../services/erreur';
 import { PageTitle } from '../../components/page-title/page-title';
 
@@ -16,16 +16,30 @@ import { PageTitle } from '../../components/page-title/page-title';
 })
 export class Gardes implements OnInit {
   private gardeService = inject(GardeService);
-  private medicamentService = inject(MedicamentService);
 
   erreur = signal('');
   zones = signal<Zone[]>([]);
   gardes = signal<Garde[]>([]);
-  pharmacies = signal<Pharmacie[]>([]);
 
   // Filtre des gardes (zone + date)
   zoneFiltre = signal('');
   dateFiltre = signal('');
+  private readonly recherche = toObservable(computed(() => ({
+    zone: this.zoneFiltre(),
+    date: this.dateFiltre(),
+  }))).pipe(
+    switchMap(({ zone, date }) => {
+      this.erreur.set('');
+      const requete = zone && date
+        ? this.gardeService.getPharmaciesDeGarde(zone, date)
+        : this.gardeService.getGardes();
+      return requete.pipe(catchError((e) => {
+        this.erreur.set(messageErreur(e));
+        return of([]);
+      }));
+    }),
+    takeUntilDestroyed(),
+  );
   // Gardes a venir (ou toutes si aucune n'est a venir), triees par date
   gardesFiltrees = computed(() => {
     const triees = [...this.gardes()]
@@ -47,19 +61,7 @@ export class Gardes implements OnInit {
       next: (liste) => this.zones.set(liste),
       error: (e) => this.erreur.set(messageErreur(e)),
     });
-    this.gardeService.getGardes().subscribe({
-      next: (liste) => this.gardes.set(liste),
-      error: (e) => this.erreur.set(messageErreur(e)),
-    });
-    // Nom des pharmacies : donnees de MS1 (MS5 ne stocke que pharmacieId)
-    this.medicamentService.getPharmacies().subscribe({
-      next: (liste) => this.pharmacies.set(liste),
-      error: () => this.pharmacies.set([]),
-    });
-  }
-
-  nomPharmacie(id: number): string {
-    return this.pharmacies().find((p) => p.id === id)?.nom ?? `Pharmacie #${id}`;
+    this.recherche.subscribe((liste) => this.gardes.set(liste));
   }
 
   choisirZoneUrgence(zone: Zone): void {

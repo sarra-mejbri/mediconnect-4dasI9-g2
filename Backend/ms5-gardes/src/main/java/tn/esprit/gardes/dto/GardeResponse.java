@@ -11,6 +11,11 @@ public record GardeResponse(
         LocalTime heureFin,
         Long zoneId,
         String zone,
-        String ville
+        String ville,
+        String nomPharmacie,
+        String adressePharmacie,
+        String villePharmacie,
+        String telephonePharmacie,
+        boolean stockFaible
 ) {
 }

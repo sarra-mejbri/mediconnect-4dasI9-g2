@@ -1,5 +1,7 @@
 package tn.esprit.gardes.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -30,6 +32,7 @@ public class GardeController {
     private final GardeService service;
 
     @Operation(summary = "Declarer une garde")
+    @PreAuthorize("hasAnyRole('ADMIN','PHARMACIEN')")
     @PostMapping
     public ResponseEntity<GardeResponse> create(@Valid @RequestBody GardeRequest request) {
         GardeResponse saved = service.create(request);
@@ -48,12 +51,14 @@ public class GardeController {
         return service.findById(id);
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN','PHARMACIEN')")
     @PutMapping("/{id}")
     public GardeResponse update(@PathVariable Long id, @Valid @RequestBody GardeRequest request) {
         return service.update(id, request);
     }
 
     @Operation(summary = "Supprimer une garde")
+    @PreAuthorize("hasAnyRole('ADMIN','PHARMACIEN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         service.delete(id);
