@@ -139,6 +139,12 @@ La règle de protection de `main` exige que la CI soit verte avant de fusionner 
 | Seule la Gateway exposée | Ports des services et des bases aussi ouverts sur le PC | Débogage et démonstration ; les appels applicatifs passent toujours par la Gateway |
 | — | Erreurs au format Problem Details, DTO + mapper, tests d'intégration (H2, MockMvc) | Qualité des API demandée en validation 2 |
 | — | Intégration continue GitHub Actions | Valeur ajoutée |
+| MS6 : contrainte d'exclusion PostgreSQL contre deux séjours simultanés dans une chambre | Contrôle dans le service, avec **verrou sur la chambre** pendant l'attribution | Renvoyer une erreur 409 claire à l'utilisateur et pouvoir tester la règle avec H2 |
+| MS6 : endpoint dédié `GET /api/admissions/active?patientId=` | Filtres sur la liste : `GET /api/admissions?patientId=&statut=EN_COURS` | Un seul endpoint pour tous les besoins |
+| MS6 : `AdmissionCreee` contient le service, `SortieEnregistree` contient la chambre | Les deux événements contiennent `admissionId`, `patientId` et `type` | La chambre, donc le service, n'est attribuée qu'après l'admission |
+| MS6 : publie seulement vers MS7 | Publie aussi `AdmissionCreee` vers MS2 et écoute `ResultatDisponible` : un résultat critique crée une **alerte** (entité `AlerteHospitalisation`) que le médecin peut admettre ou ignorer | Signaler vite un patient à risque ; la décision d'hospitaliser reste au médecin |
+| MS6 : règles limitées à la chambre occupée et au patient déjà sorti | Un patient ne peut avoir qu'**une seule admission en cours** (409) | Éviter qu'un patient soit hospitalisé deux fois en même temps |
+| — | MS6 : supervision **Prometheus + Grafana** (http://localhost:3000) : chambres, patients hospitalisés, alertes, temps de réponse | Valeur ajoutée |
 
 _Chaque membre complète ce tableau avec les écarts propres à son microservice._
 
