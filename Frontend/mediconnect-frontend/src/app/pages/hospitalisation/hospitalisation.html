@@ -18,6 +18,67 @@
   </div>
 }
 
+@if (auth.estAdmin()) {
+  <ul class="nav mc-onglets gap-2 mb-4">
+    <li class="nav-item"><button class="nav-link" [class.active]="onglet() === 'admissions'" (click)="onglet.set('admissions')">Admissions</button></li>
+    <li class="nav-item"><button class="nav-link" [class.active]="onglet() === 'chambres'" (click)="ouvrirChambres()">Chambres</button></li>
+  </ul>
+}
+
+@if (onglet() === 'chambres') {
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <span class="texte-doux">{{ chambres().length }} chambres · {{ chambresOccupees().size }} occupées</span>
+    <button class="btn btn-mc" type="button" (click)="nouvelleChambre()"><i class="bi bi-plus-lg"></i> Ajouter une chambre</button>
+  </div>
+
+  @if (formulaireChambreOuvert()) {
+    <form class="mc-card mb-4" (ngSubmit)="enregistrerChambre()">
+      <h2 class="h5 fw-semibold mb-3">{{ chambreModifiee() ? 'Modifier la chambre ' + chambreModifiee()?.numero : 'Nouvelle chambre' }}</h2>
+      <div class="row g-3">
+        <div class="col-md-3">
+          <label class="form-label small" for="numero">Numéro</label>
+          <input id="numero" name="numero" class="form-control" placeholder="Ex : 401" [(ngModel)]="chambreSaisie.numero" required />
+        </div>
+        <div class="col-md-5">
+          <label class="form-label small" for="service">Service</label>
+          <input id="service" name="service" class="form-control" placeholder="Ex : Cardiologie" [(ngModel)]="chambreSaisie.service" required />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small" for="typeChambre">Type</label>
+          <select id="typeChambre" name="typeChambre" class="form-select" [(ngModel)]="chambreSaisie.type">
+            <option value="SIMPLE">Simple</option>
+            <option value="SOINS_INTENSIFS">Soins intensifs</option>
+          </select>
+        </div>
+      </div>
+      <div class="d-flex gap-2 mt-3">
+        <button class="btn btn-mc" type="submit" [disabled]="!chambreSaisie.numero.trim() || !chambreSaisie.service.trim()">Enregistrer</button>
+        <button class="btn btn-mc-light" type="button" (click)="formulaireChambreOuvert.set(false)">Annuler</button>
+      </div>
+    </form>
+  }
+
+  <div class="d-flex flex-column gap-3">
+    @for (c of chambres(); track c.id; let i = $index) {
+      <div class="mc-card d-flex align-items-center gap-3 flex-wrap" [style.animation-delay.ms]="i * 50">
+        <span class="mc-icone petite ic-bleu"><i class="bi bi-door-closed"></i></span>
+        <div class="flex-grow-1">
+          <div class="fw-semibold">Chambre {{ c.numero }}</div>
+          <div class="texte-doux small">{{ c.service }} · {{ c.type === 'SIMPLE' ? 'Simple' : 'Soins intensifs' }}</div>
+        </div>
+        @if (chambresOccupees().has(c.id)) {
+          <span class="mc-pastille p-attente">Occupée</span>
+        } @else {
+          <span class="mc-pastille p-succes">Libre</span>
+        }
+        <button class="btn btn-mc-light btn-sm" type="button" (click)="modifierChambre(c)">Modifier</button>
+        <button class="btn btn-outline-danger btn-sm rounded-3" type="button" (click)="supprimerChambre(c)">Supprimer</button>
+      </div>
+    } @empty {
+      <div class="mc-card mc-vide"><i class="bi bi-door-closed"></i>Aucune chambre.</div>
+    }
+  </div>
+} @else {
 @if (!auth.isPatient()) {
   <div class="row g-3 mb-4">
     <div class="col-sm-6 col-lg-4">
@@ -148,7 +209,22 @@
               @if (s.observation) {
                 <div class="texte-doux small">{{ s.observation }}</div>
               }
+              <div class="small">
+                <i class="bi bi-calendar2-check"></i>
+                {{ s.statutRendezVous === 'PLANIFIE' ? 'Rendez-vous de suivi réservé' : 'Rendez-vous de suivi à planifier' }}
+              </div>
             </div>
+            @if (peutGerer() && s.statutRendezVous === 'A_PLANIFIER' && creneaux().length > 0) {
+              <form class="d-flex gap-2 mt-2" (ngSubmit)="planifierSuivi(s)">
+                <select class="form-select form-select-sm" name="creneauSuivi" aria-label="Créneau du rendez-vous de suivi" [(ngModel)]="creneauSuiviId">
+                  <option [ngValue]="null" disabled>Choisir un créneau de suivi</option>
+                  @for (c of creneaux(); track c.id) {
+                    <option [ngValue]="c.id">{{ c.medecin }} · {{ c.debut | date: "d MMM y 'à' HH:mm" }}</option>
+                  }
+                </select>
+                <button class="btn btn-mc-light btn-sm" type="submit" [disabled]="!creneauSuiviId">Planifier</button>
+              </form>
+            }
           } @else if (peutGerer() && a.statut === 'EN_COURS') {
             <div class="row g-2 mt-2">
               <div class="col-md-6">
@@ -163,12 +239,18 @@
                 </form>
               </div>
               <div class="col-md-6">
-                <form class="d-flex gap-2" (ngSubmit)="enregistrerSortie()">
+                <form class="d-flex flex-wrap gap-2" (ngSubmit)="enregistrerSortie()">
                   <select class="form-select form-select-sm w-auto flex-shrink-0" name="typeSortie" [(ngModel)]="nouvelleSortie.type">
                     <option value="DOMICILE">Domicile</option>
                     <option value="TRANSFERT">Transfert</option>
                   </select>
-                  <input class="form-control form-control-sm" name="observation" placeholder="Observation" [(ngModel)]="nouvelleSortie.observation" />
+                  <input class="form-control form-control-sm observation" name="observation" placeholder="Observation" [(ngModel)]="nouvelleSortie.observation" />
+                  <select class="form-select form-select-sm creneau-suivi" name="creneau" aria-label="Rendez-vous de suivi" [(ngModel)]="nouvelleSortie.creneauId">
+                    <option [ngValue]="null">Sans rendez-vous de suivi</option>
+                    @for (c of creneaux(); track c.id) {
+                      <option [ngValue]="c.id">Suivi : {{ c.medecin }} · {{ c.debut | date: "d MMM y 'à' HH:mm" }}</option>
+                    }
+                  </select>
                   <button class="btn btn-mc btn-sm text-nowrap" type="submit">Sortie</button>
                 </form>
               </div>
@@ -181,3 +263,4 @@
     <div class="mc-card mc-vide"><i class="bi bi-building"></i>Aucune hospitalisation.</div>
   }
 </div>
+}

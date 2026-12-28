@@ -20,6 +20,9 @@ export class Chambre {
   type: 'SIMPLE' | 'SOINS_INTENSIFS';
 }
 
+// Champs saisis par l'admin (l'id est donne par MS6)
+export type ChambreSaisie = Omit<Chambre, 'id'>;
+
 export class Sejour {
   id: number;
   dateDebut: string;
@@ -41,4 +44,7 @@ export class Sortie {
   dateSortie?: string;
   observation: string;
   type: TypeSortie;
+  creneauId?: number | null; // envoye : creneau MS3 a reserver pour le suivi
+  rendezVousId?: number | null; // recu : rendez-vous cree par MS3
+  statutRendezVous?: 'PLANIFIE' | 'A_PLANIFIER';
 }
