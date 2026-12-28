@@ -7,6 +7,6 @@ import jakarta.validation.constraints.Size;
 
 public record ReservationRequest(
         @Schema(example = "900003") @NotNull Long creneauId,
-        @Schema(example = "patient-demo-200") @NotBlank @Size(max = 255) String patientId,
+        @Schema(example = "P001") @NotBlank @Size(max = 255) String patientId,
         @Schema(example = "Consultation de démonstration") @NotBlank @Size(max = 1000) String motif
 ) {}

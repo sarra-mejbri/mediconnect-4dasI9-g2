@@ -4,6 +4,7 @@ import org.example.rendezvous_mediconnect.api.dto.RendezVousResponse;
 import org.example.rendezvous_mediconnect.api.dto.RendezVousUpdateRequest;
 import org.example.rendezvous_mediconnect.api.dto.ReservationRequest;
 import org.example.rendezvous_mediconnect.api.dto.StatutRequest;
+import org.example.rendezvous_mediconnect.api.dto.TraitementsPatientResponse;
 import org.example.rendezvous_mediconnect.client.TreatmentClient;
 import org.example.rendezvous_mediconnect.domain.Creneau;
 import org.example.rendezvous_mediconnect.domain.Medecin;
@@ -22,7 +23,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.time.ZoneId;
-import java.util.Collections;
 import java.util.List;
 
 @Service
@@ -49,7 +49,7 @@ public class RendezVousService {
     }
 
     @Transactional
-    public RendezVousResponse reserve(ReservationRequest request, String keycloakPatientId) {
+    public RendezVousResponse reserve(ReservationRequest request, String patientId) {
         log.debug("Demande de réservation reçue pour le créneau {}", request.creneauId());
         Creneau initial = creneauRepository.findById(request.creneauId())
                 .orElseThrow(() -> new NotFoundException("Créneau introuvable : " + request.creneauId()));
@@ -72,14 +72,14 @@ public class RendezVousService {
         }
 
         creneau.setDisponible(false);
-        RendezVous rendezVous = new RendezVous(keycloakPatientId, request.motif().trim(),
+        RendezVous rendezVous = new RendezVous(patientId, request.motif().trim(),
                 LocalDateTime.now(TUNIS), creneau);
         RendezVous saved = rendezVousRepository.save(rendezVous);
 
         // Publication asynchrone RabbitMQ vers MS4 et MS7
         rendezVousProducer.publierReservation(saved);
 
-        log.info("Rendez-vous {} créé pour le créneau {} par le patient {}", saved.getId(), creneau.getId(), keycloakPatientId);
+        log.info("Rendez-vous {} créé pour le créneau {} par le patient {}", saved.getId(), creneau.getId(), patientId);
         return toResponse(saved);
     }
 
@@ -189,12 +189,12 @@ public class RendezVousService {
         return toResponse(rendezVous);
     }
     // Appel synchrone OpenFeign vers MS4 avec tolérance aux pannes
-    public List getPatientTreatments(String patientId) {
+    public TraitementsPatientResponse getPatientTreatments(String patientId) {
         try {
-            return treatmentClient.getTreatmentsByPatient(patientId);
+            return new TraitementsPatientResponse(treatmentClient.getTreatmentsByPatient(patientId), null);
         } catch (Exception e) {
-            log.warn("MS4 indisponible, retour d'une liste vide : {}", e.getMessage());
-            return Collections.emptyList();
+            log.warn("MS4 indisponible : {}", e.getMessage());
+            return new TraitementsPatientResponse(List.of(), "Traitements indisponibles");
         }
     }
     private boolean hasRole(Authentication auth, String role) {

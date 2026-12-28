@@ -162,10 +162,14 @@ services:
       - "8083:8083"
     depends_on:
       mysql: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
       config-server: { condition: service_started }
     environment:
       <<: *spring
       DB_URL: jdbc:mysql://mysql:3306/rendezvous_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Africa/Tunis
+      RABBITMQ_HOST: rabbitmq
+      KEYCLOAK_JWK_URI: http://keycloak:8080/realms/mediconnect/protocol/openid-connect/certs
+      TZ: Africa/Tunis                   # heures des creneaux a l'heure locale
 
   ms4-traitements:
     build: ./Backend/ms4-traitements

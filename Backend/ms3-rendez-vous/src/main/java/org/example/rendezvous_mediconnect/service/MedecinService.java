@@ -5,6 +5,7 @@ import org.example.rendezvous_mediconnect.api.dto.MedecinResponse;
 import org.example.rendezvous_mediconnect.domain.Medecin;
 import org.example.rendezvous_mediconnect.repository.CreneauRepository;
 import org.example.rendezvous_mediconnect.repository.MedecinRepository;
+import org.example.rendezvous_mediconnect.security.UtilisateurConnecte;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,10 +15,13 @@ import java.util.List;
 public class MedecinService {
     private final MedecinRepository medecinRepository;
     private final CreneauRepository creneauRepository;
+    private final UtilisateurConnecte utilisateur;
 
-    public MedecinService(MedecinRepository medecinRepository, CreneauRepository creneauRepository) {
+    public MedecinService(MedecinRepository medecinRepository, CreneauRepository creneauRepository,
+                          UtilisateurConnecte utilisateur) {
         this.medecinRepository = medecinRepository;
         this.creneauRepository = creneauRepository;
+        this.utilisateur = utilisateur;
     }
 
     @Transactional(readOnly = true)
@@ -39,6 +43,7 @@ public class MedecinService {
 
     @Transactional
     public MedecinResponse create(MedecinRequest request) {
+        utilisateur.verifierMedecin(request.userId().trim());
         if (medecinRepository.existsByUserId(request.userId().trim())) {
             throw new BusinessRuleException("Un médecin avec cet identifiant existe déjà.");
         }
@@ -49,6 +54,8 @@ public class MedecinService {
     @Transactional
     public MedecinResponse update(Long id, MedecinRequest request) {
         Medecin medecin = requireMedecin(id);
+        utilisateur.verifierMedecin(medecin.getUserId());
+        utilisateur.verifierMedecin(request.userId().trim());
         if (medecinRepository.existsByUserIdAndIdNot(request.userId().trim(), id)) {
             throw new BusinessRuleException("Cet identifiant utilisateur est déjà associé à un médecin.");
         }

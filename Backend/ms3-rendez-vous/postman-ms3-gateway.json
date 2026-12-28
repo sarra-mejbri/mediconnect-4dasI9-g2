@@ -4,8 +4,13 @@
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "description": "Requêtes de lecture de MS3 via les chemins de la Gateway du projet."
   },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
   "variable": [
-    { "key": "gatewayUrl", "value": "http://localhost:8085" }
+    { "key": "gatewayUrl", "value": "http://localhost:8080" },
+    { "key": "token", "value": "" }
   ],
   "item": [
     {

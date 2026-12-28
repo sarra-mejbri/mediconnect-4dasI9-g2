@@ -1,56 +1,65 @@
 package org.example.rendezvous_mediconnect.producer;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.example.rendezvous_mediconnect.config.RabbitMQConfig;
 import org.example.rendezvous_mediconnect.domain.RendezVous;
+import org.example.rendezvous_mediconnect.security.UtilisateurConnecte;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Service;
+import tools.jackson.databind.json.JsonMapper;
 
-import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
+/** MS3 publie RendezVousReserve et RendezVousAnnule vers MS4 et MS7 (format : Documentation/Communication.md). */
 @Service
 public class RendezVousProducer {
+    private static final ZoneId TUNIS = ZoneId.of("Africa/Tunis");
     private static final Logger log = LoggerFactory.getLogger(RendezVousProducer.class);
     private final RabbitTemplate rabbitTemplate;
-    private final ObjectMapper objectMapper;
+    private final JsonMapper jsonMapper;
 
-    public RendezVousProducer(RabbitTemplate rabbitTemplate, ObjectMapper objectMapper) {
+    public RendezVousProducer(RabbitTemplate rabbitTemplate, JsonMapper jsonMapper) {
         this.rabbitTemplate = rabbitTemplate;
-        this.objectMapper = objectMapper;
+        this.jsonMapper = jsonMapper;
     }
 
+    /** {"eventId","date","rdvId":5,"patientId":"P001","medecinId":"M001","debut":"2026-12-28T09:00:00"} */
     public void publierReservation(RendezVous rdv) {
-        String json = buildPayload(rdv, "RESERVE");
-        rabbitTemplate.convertAndSend(RabbitMQConfig.QUEUE_RDV_RESERVE_MS4, json);
-        rabbitTemplate.convertAndSend(RabbitMQConfig.QUEUE_RDV_RESERVE_MS7, json);
-        log.info("Notification RDV RESERVE publiee vers MS4 et MS7 : {}", json);
+        Map<String, Object> evenement = evenement(rdv);
+        evenement.put("medecinId", UtilisateurConnecte.codeMedecin(rdv.getCreneau().getMedecin().getUserId()));
+        evenement.put("debut", rdv.getCreneau().getDebut().toString());
+        envoyer(evenement, RabbitMQConfig.QUEUE_RDV_RESERVE_MS4, RabbitMQConfig.QUEUE_RDV_RESERVE_MS7);
     }
 
+    /** {"eventId","date","rdvId":5,"patientId":"P001"} */
     public void publierAnnulation(RendezVous rdv) {
-        String json = buildPayload(rdv, "ANNULE");
-        rabbitTemplate.convertAndSend(RabbitMQConfig.QUEUE_RDV_ANNULE_MS4, json);
-        rabbitTemplate.convertAndSend(RabbitMQConfig.QUEUE_RDV_ANNULE_MS7, json);
-        log.info("Notification RDV ANNULE publiee vers MS4 et MS7 : {}", json);
+        envoyer(evenement(rdv), RabbitMQConfig.QUEUE_RDV_ANNULE_MS4, RabbitMQConfig.QUEUE_RDV_ANNULE_MS7);
     }
 
-    private String buildPayload(RendezVous rdv, String action) {
-        try {
-            Map<String, Object> payload = new LinkedHashMap<>();
-            payload.put("eventId", UUID.randomUUID().toString());
-            payload.put("date", Instant.now().toString());
-            payload.put("rendezVousId", rdv.getId());
-            payload.put("patientId", rdv.getPatientId());
-            payload.put("medecinId", rdv.getCreneau().getMedecin().getId());
-            payload.put("dateHeure", rdv.getCreneau().getDebut().toString());
-            payload.put("statut", action);
-            return objectMapper.writeValueAsString(payload);
-        } catch (Exception e) {
-            throw new RuntimeException("Erreur serialisation JSON RabbitMQ", e);
+    private Map<String, Object> evenement(RendezVous rdv) {
+        Map<String, Object> evenement = new LinkedHashMap<>();
+        evenement.put("eventId", UUID.randomUUID().toString());
+        evenement.put("date", LocalDateTime.now(TUNIS).withNano(0).toString());
+        evenement.put("rdvId", rdv.getId());
+        evenement.put("patientId", rdv.getPatientId());
+        return evenement;
+    }
+
+    private void envoyer(Map<String, Object> evenement, String... queues) {
+        for (String queue : queues) {
+            try {
+                String message = jsonMapper.writeValueAsString(evenement);
+                rabbitTemplate.convertAndSend(queue, message);
+                log.info("Evenement envoye a RabbitMQ ({}) : {}", queue, message);
+            } catch (Exception e) {
+                // RabbitMQ arrete : le rendez-vous reste enregistre, on ne bloque pas l'utilisateur
+                log.warn("RabbitMQ indisponible, evenement non envoye ({}) : {}", queue, evenement);
+            }
         }
     }
 }

@@ -1,5 +1,8 @@
 package org.example.rendezvous_mediconnect.api;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -34,6 +37,7 @@ public class MedecinController {
         this.creneauService = creneauService;
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping
     @Operation(summary = "Lister les médecins")
     public List<MedecinResponse> findAll(@RequestParam(required = false) String specialite,
@@ -41,24 +45,29 @@ public class MedecinController {
         return medecinService.findAll(specialite, ville);
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/{id}")
     @Operation(summary = "Consulter un médecin")
     public MedecinResponse findById(@PathVariable Long id) {
         return medecinService.findById(id);
     }
 
+    @PreAuthorize("hasAnyRole('MEDECIN','ADMIN')")
     @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Créer un médecin")
     public MedecinResponse create(@Valid @RequestBody MedecinRequest request) {
         return medecinService.create(request);
     }
 
+    @PreAuthorize("hasAnyRole('MEDECIN','ADMIN')")
     @PutMapping("/{id}")
     @Operation(summary = "Modifier un médecin")
     public MedecinResponse update(@PathVariable Long id, @Valid @RequestBody MedecinRequest request) {
         return medecinService.update(id, request);
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     @Operation(summary = "Supprimer un médecin sans créneau")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
@@ -66,13 +75,16 @@ public class MedecinController {
         return ResponseEntity.ok().build();
     }
 
+    @PreAuthorize("hasAnyRole('PATIENT','MEDECIN','ADMIN')")
     @GetMapping("/{id}/slots")
     @Operation(summary = "Lister les créneaux d’un médecin")
     public List<CreneauResponse> findSlots(@PathVariable Long id) {
         return creneauService.findByMedecin(id);
     }
 
+    @PreAuthorize("hasAnyRole('MEDECIN','ADMIN')")
     @PostMapping("/{id}/slots")
+    @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Créer un créneau pour un médecin")
     public CreneauResponse createSlot(@PathVariable Long id,
                                       @Valid @RequestBody CreneauRequest request) {

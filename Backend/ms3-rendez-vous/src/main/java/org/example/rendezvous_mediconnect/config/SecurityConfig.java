@@ -1,116 +1,107 @@
 package org.example.rendezvous_mediconnect.config;
 
-import org.springframework.beans.factory.annotation.Value;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.convert.converter.Converter;
-import org.springframework.http.HttpMethod;
-import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.oauth2.jwt.JwtDecoder;
-import org.springframework.security.oauth2.jwt.JwtDecoders;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.web.cors.CorsConfiguration;
-import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.security.web.access.AccessDeniedHandler;
 
-import java.util.ArrayList;
+import java.io.IOException;
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicReference;
 
+/**
+ * Securite de MS3 (resource server OAuth2 / Keycloak).
+ * Le token JWT est verifie ici aussi ; les roles sont controles methode par methode
+ * dans les controllers avec @PreAuthorize (d'ou @EnableMethodSecurity).
+ */
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
 public class SecurityConfig {
 
+    /** Nom du client Keycloak dont on lit les roles */
+    private static final String CLIENT_ID = "mediconnect-gateway";
+
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
                 .csrf(csrf -> csrf.disable())
-                .cors(cors -> cors.configurationSource(localCors()))
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/actuator/health", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/doctors/**", "/api/slots/**").hasAnyRole("PATIENT", "MEDECIN", "ADMIN")
-                        .requestMatchers(HttpMethod.POST, "/api/appointments").hasAnyRole("PATIENT", "ADMIN")
-                        .requestMatchers(HttpMethod.PATCH, "/api/appointments/*/status").hasAnyRole("MEDECIN", "ADMIN")
-                        .requestMatchers(HttpMethod.PATCH, "/api/appointments/*/cancel").hasAnyRole("PATIENT", "ADMIN")
-                        .requestMatchers(HttpMethod.PUT, "/api/appointments/**").hasAnyRole("PATIENT", "ADMIN")
-                        .requestMatchers(HttpMethod.DELETE, "/api/doctors/**", "/api/slots/**").hasRole("ADMIN")
-                        .requestMatchers("/api/doctors/**", "/api/slots/**").hasAnyRole("MEDECIN", "ADMIN")
+                        // Acces libre : Swagger et Actuator
+                        .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**",
+                                "/actuator/**").permitAll()
+                        // Tout le reste : token obligatoire (roles verifies par @PreAuthorize)
                         .anyRequest().authenticated()
                 )
+                // 401 et 403 decides par Spring Security : meme format Problem Details que le reste de l'API
+                .exceptionHandling(e -> e
+                        .authenticationEntryPoint(nonAuthentifie())
+                        .accessDeniedHandler(accesRefuse()))
                 .oauth2ResourceServer(oauth2 -> oauth2
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()))
+                        .authenticationEntryPoint(nonAuthentifie())
+                        .accessDeniedHandler(accesRefuse())
                 );
-
         return http.build();
     }
 
+    /**
+     * Lit les roles du client dans le token :
+     * "resource_access": { "mediconnect-gateway": { "roles": ["PATIENT"] } }  ->  ROLE_PATIENT
+     */
     @Bean
-    public JwtDecoder jwtDecoder(
-            @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri}") String issuer) {
-        AtomicReference<JwtDecoder> delegate = new AtomicReference<>();
-        return token -> {
-            JwtDecoder decoder = delegate.get();
-            if (decoder == null) {
-                decoder = JwtDecoders.fromIssuerLocation(issuer);
-                delegate.set(decoder);
-            }
-            return decoder.decode(token);
-        };
-    }
-
-    @Bean
-    public Converter<Jwt, AbstractAuthenticationToken> jwtAuthenticationConverter() {
+    public JwtAuthenticationConverter jwtAuthenticationConverter() {
         JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
-        converter.setJwtGrantedAuthoritiesConverter(this::extractAuthorities);
+        converter.setJwtGrantedAuthoritiesConverter(jwt -> {
+            Map<String, Object> resourceAccess = jwt.getClaim("resource_access");
+            if (resourceAccess == null || !(resourceAccess.get(CLIENT_ID) instanceof Map<?, ?> client)) {
+                return List.of();
+            }
+            Object roles = client.get("roles");
+            if (!(roles instanceof Collection<?> list)) {
+                return List.of();
+            }
+            return list.stream()
+                    .map(role -> (GrantedAuthority) new SimpleGrantedAuthority("ROLE_" + role))
+                    .toList();
+        });
         return converter;
     }
 
-    @SuppressWarnings("unchecked")
-    private Collection<GrantedAuthority> extractAuthorities(Jwt jwt) {
-        List<GrantedAuthority> authorities = new ArrayList<>();
-
-        // 1. Rôles au niveau du Realm (realm_access.roles)
-        Map<String, Object> realmAccess = jwt.getClaim("realm_access");
-        if (realmAccess != null && realmAccess.get("roles") instanceof List<?> realmRoles) {
-            for (Object role : realmRoles) {
-                authorities.add(new SimpleGrantedAuthority("ROLE_" + role.toString().toUpperCase()));
-            }
-        }
-
-        // 2. Rôles des clients de l'application (conserver les deux IDs utilisés par les environnements)
-        Map<String, Object> resourceAccess = jwt.getClaim("resource_access");
-        if (resourceAccess != null) {
-            for (String clientId : List.of("mediconnect-web", "mediconnect-gateway")) {
-                if (resourceAccess.get(clientId) instanceof Map<?, ?> clientAccess
-                        && clientAccess.get("roles") instanceof List<?> clientRoles) {
-                    for (Object role : clientRoles) {
-                        authorities.add(new SimpleGrantedAuthority("ROLE_" + role.toString().toUpperCase()));
-                    }
-                }
-            }
-        }
-
-        return authorities;
+    /** 401 : token absent, expire ou invalide */
+    private AuthenticationEntryPoint nonAuthentifie() {
+        return (request, response, ex) -> {
+            response.setHeader("WWW-Authenticate", "Bearer");
+            ecrireProbleme(response, 401, "Non authentifié",
+                    "Token absent ou invalide : connectez-vous avec Keycloak", request.getRequestURI());
+        };
     }
 
-    private CorsConfigurationSource localCors() {
-        return request -> {
-            CorsConfiguration config = new CorsConfiguration();
-            config.setAllowedOriginPatterns(List.of("http://localhost:*", "http://127.0.0.1:*"));
-            config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-            config.setAllowedHeaders(List.of("*"));
-            return config;
-        };
+    /** 403 : token valide mais role insuffisant */
+    private AccessDeniedHandler accesRefuse() {
+        return (request, response, ex) -> ecrireProbleme(response, 403, "Accès refusé",
+                "Votre rôle ne permet pas cette action", request.getRequestURI());
+    }
+
+    /** Meme format que GlobalExceptionHandler : application/problem+json (RFC 9457) */
+    private static void ecrireProbleme(HttpServletResponse response, int status, String titre,
+                                       String detail, String instance) throws IOException {
+        response.setStatus(status);
+        response.setContentType("application/problem+json;charset=UTF-8");
+        response.getWriter().write(String.format(
+                "{\"type\":\"about:blank\",\"title\":\"%s\",\"status\":%d,\"detail\":\"%s\",\"instance\":\"%s\",\"timestamp\":\"%s\",\"message\":\"%s\"}",
+                titre, status, detail, instance, LocalDateTime.now().withNano(0), detail));
     }
 }

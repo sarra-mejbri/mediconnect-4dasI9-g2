@@ -22,6 +22,6 @@ Pour observer la stratégie de répartition, consulter les journaux de la Gatewa
 
 Swagger MS3 est disponible à `http://localhost:8083/swagger-ui.html` et son document OpenAPI à `http://localhost:8083/v3/api-docs` lorsque MS3 démarre.
 
-Le portail de la Gateway référence MS3 à `http://localhost:8085/ms3-rendez-vous/v3/api-docs`. Le portail est disponible à `http://localhost:8085/swagger-ui.html` lorsque la Gateway démarre.
+Le portail de la Gateway référence MS3 à `http://localhost:8080/ms3-rendez-vous/v3/api-docs`. Le portail est disponible à `http://localhost:8080/swagger-ui.html` lorsque la Gateway démarre.
 
-Importer `postman-ms3-gateway.json` dans Postman. La variable `gatewayUrl` permet d’adapter l’adresse. Les requêtes vérifient le statut 200 et la présence d’une liste JSON. Les exécuter après démarrage de MS3, d’Eureka et de la Gateway.
+Importer `postman-ms3-gateway.json` dans Postman. La variable `gatewayUrl` permet d’adapter l’adresse. Renseigner aussi la variable `token` avec un jeton Keycloak (voir `Documentation/Keycloak.md`) : sans jeton, la Gateway et MS3 répondent 401. Les requêtes vérifient le statut 200 et la présence d’une liste JSON. Les exécuter après démarrage de MS3, d’Eureka et de la Gateway.

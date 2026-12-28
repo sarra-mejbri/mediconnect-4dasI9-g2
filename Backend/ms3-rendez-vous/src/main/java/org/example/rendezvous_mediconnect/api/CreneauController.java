@@ -1,5 +1,8 @@
 package org.example.rendezvous_mediconnect.api;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -29,14 +32,17 @@ public class CreneauController {
         this.creneauService = creneauService;
     }
 
+    @PreAuthorize("hasAnyRole('MEDECIN','ADMIN')")
     @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Créer un créneau pour un médecin")
-    @ApiResponse(responseCode = "200", description = "Créneau créé")
+    @ApiResponse(responseCode = "201", description = "Créneau créé")
     public CreneauResponse create(@Parameter(description = "Identifiant du médecin", example = "1")
                                   @RequestParam Long doctorId, @Valid @RequestBody CreneauRequest request) {
         return creneauService.create(doctorId, request);
     }
 
+    @PreAuthorize("hasAnyRole('PATIENT','MEDECIN','ADMIN')")
     @GetMapping("/{id}")
     @Operation(summary = "Consulter un créneau")
     @ApiResponse(responseCode = "200", description = "Créneau trouvé")
@@ -46,6 +52,7 @@ public class CreneauController {
         return creneauService.findById(id);
     }
 
+    @PreAuthorize("hasAnyRole('MEDECIN','ADMIN')")
     @PutMapping("/{id}")
     @Operation(summary = "Modifier un créneau libre")
     @ApiResponse(responseCode = "200", description = "Créneau modifié")
@@ -55,6 +62,7 @@ public class CreneauController {
         return creneauService.update(id, request);
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     @Operation(summary = "Supprimer un créneau libre")
     @ApiResponse(responseCode = "200", description = "Créneau supprimé")
