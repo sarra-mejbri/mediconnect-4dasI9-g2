@@ -184,5 +184,39 @@ car MS4 et MS5 les lisent avec OpenFeign. Par la Gateway, le token reste obligat
 - Cycle : `EN_ATTENTE` → `CONFIRMEE` → `RETIREE`, ou `ANNULEE` avant le retrait ; tout autre changement : **409**.
 - Le stock est décrémenté dès la réservation ; il est restitué si elle est annulée.
 
+### Erreurs (Problem Details, RFC 9457)
+Toutes les erreurs sont renvoyées en `application/problem+json` : `type`, `title`, `status`, `detail`, `instance`, `timestamp`,
+et `message` (copie de `detail`, affichée par le front).
+
+| Code | Cas |
+|---|---|
+| 400 | quantité inférieure à 1, JSON illisible, paramètre du mauvais type |
+| 401 | token absent, expiré ou invalide |
+| 403 | rôle insuffisant, ou données d'un autre patient |
+| 404 | médicament, pharmacie, stock ou réservation introuvable |
+| 409 | stock insuffisant, réservation en double, changement de statut impossible |
+
+### Cache Redis (valeur ajoutée)
+Les fiches et les listes complètes de médicaments et de pharmacies sont gardées en mémoire dans Redis :
+les lectures répétées, y compris celles de MS4 et MS5, n'interrogent plus MySQL.
+
+| Point | Choix |
+|---|---|
+| En cache | `get/{id}` et `all` des médicaments et des pharmacies |
+| Jamais en cache | stocks, réservations et disponibilité : la quantité doit être exacte |
+| Mise à jour | ajouter, modifier ou supprimer vide le cache concerné (`@CacheEvict`) |
+| Durée de vie | 10 minutes (une modification faite directement dans MySQL n'est visible qu'après ce délai) |
+| Redis arrêté | MS1 continue avec MySQL et écrit un avertissement dans les logs |
+
+Démonstration avec Docker :
+1. Ouvrir deux fois la page Médicaments.
+2. `docker exec redis redis-cli keys "ms1:*"` : les clés du catalogue.
+3. http://localhost:8085/actuator/metrics/cache.gets?tag=result:hit : le nombre de lectures servies par Redis.
+4. Modifier un médicament : ses clés disparaissent, la lecture suivante renvoie la nouvelle valeur.
+5. `docker stop redis` : l'application continue de fonctionner.
+
+Sans Docker, Redis est attendu sur `localhost:6379` ; il reste facultatif.
+
 ### Tests
-`mvn test` : base H2, RabbitMQ et MS7 simulés (aucun service à démarrer).
+`mvn test` : base H2, RabbitMQ et MS7 simulés (aucun service à démarrer). `CacheCatalogueTest` vérifie les règles du
+cache et `RedisArreteTest` le fonctionnement sans Redis.

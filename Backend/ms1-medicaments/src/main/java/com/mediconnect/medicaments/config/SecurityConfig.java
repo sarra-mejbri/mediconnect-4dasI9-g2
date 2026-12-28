@@ -10,8 +10,10 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -44,10 +46,26 @@ public class SecurityConfig {
                         // Tout le reste : token obligatoire (roles verifies par @PreAuthorize)
                         .anyRequest().authenticated()
                 )
+                // Token absent ou invalide : meme format Problem Details que le reste de l'API
+                .exceptionHandling(e -> e.authenticationEntryPoint(nonAuthentifie()))
                 .oauth2ResourceServer(oauth2 -> oauth2
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()))
+                        .authenticationEntryPoint(nonAuthentifie())
                 );
         return http.build();
+    }
+
+    /** 401 : token absent, expire ou invalide (les 403 sont traites par GlobalExceptionHandler) */
+    private AuthenticationEntryPoint nonAuthentifie() {
+        return (request, response, ex) -> {
+            String detail = "Token absent ou invalide : connectez-vous avec Keycloak";
+            response.setStatus(401);
+            response.setHeader("WWW-Authenticate", "Bearer");
+            response.setContentType("application/problem+json;charset=UTF-8");
+            response.getWriter().write(String.format(
+                    "{\"type\":\"about:blank\",\"title\":\"Non authentifié\",\"status\":401,\"detail\":\"%s\",\"instance\":\"%s\",\"timestamp\":\"%s\",\"message\":\"%s\"}",
+                    detail, request.getRequestURI(), LocalDateTime.now().withNano(0), detail));
+        };
     }
 
     /**
