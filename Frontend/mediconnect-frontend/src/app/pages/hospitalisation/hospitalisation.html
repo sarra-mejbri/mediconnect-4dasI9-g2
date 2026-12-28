@@ -125,7 +125,11 @@
           <h3 class="h6 fw-semibold">Chambres</h3>
           @for (s of sejours(); track s.id) {
             <div class="d-flex justify-content-between align-items-center py-1">
-              <span><i class="bi bi-door-closed"></i> Chambre {{ s.chambre.numero }} · {{ s.chambre.service }}</span>
+              <span><i class="bi bi-door-closed"></i> Chambre {{ s.chambre.numero }} · {{ s.chambre.service }}
+                @if (s.statut === 'EN_COURS') {
+                  <span class="actuelle">Actuelle</span>
+                }
+              </span>
               <span class="texte-doux small">
                 {{ s.dateDebut | date: 'd MMM' }}
                 @if (s.dateFin) {
@@ -160,7 +164,7 @@
               </div>
               <div class="col-md-6">
                 <form class="d-flex gap-2" (ngSubmit)="enregistrerSortie()">
-                  <select class="form-select form-select-sm w-auto" name="typeSortie" [(ngModel)]="nouvelleSortie.type">
+                  <select class="form-select form-select-sm w-auto flex-shrink-0" name="typeSortie" [(ngModel)]="nouvelleSortie.type">
                     <option value="DOMICILE">Domicile</option>
                     <option value="TRANSFERT">Transfert</option>
                   </select>

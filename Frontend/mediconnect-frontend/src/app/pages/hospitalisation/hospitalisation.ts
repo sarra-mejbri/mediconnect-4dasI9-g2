@@ -136,7 +136,8 @@ export class Hospitalisation implements OnInit {
 
   private chargerDetail(admissionId: number): void {
     this.hospitalisationService.getSejours(admissionId).subscribe({
-      next: (liste) => this.sejours.set(liste),
+      // La chambre la plus recente en premier
+      next: (liste) => this.sejours.set([...liste].sort((a, b) => (b.dateDebut ?? '').localeCompare(a.dateDebut ?? ''))),
       error: () => this.sejours.set([]),
     });
     this.hospitalisationService.getSortie(admissionId).subscribe({
