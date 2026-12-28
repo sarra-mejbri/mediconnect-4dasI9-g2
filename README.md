@@ -144,6 +144,10 @@ La règle de protection de `main` exige que la CI soit verte avant de fusionner 
 | MS6 : `AdmissionCreee` contient le service, `SortieEnregistree` contient la chambre | Les deux événements contiennent `admissionId`, `patientId` et `type` | La chambre, donc le service, n'est attribuée qu'après l'admission |
 | MS6 : publie seulement vers MS7 | Publie aussi `AdmissionCreee` vers MS2 et écoute `ResultatDisponible` : un résultat critique crée une **alerte** (entité `AlerteHospitalisation`) que le médecin peut admettre ou ignorer | Signaler vite un patient à risque ; la décision d'hospitaliser reste au médecin |
 | MS6 : règles limitées à la chambre occupée et au patient déjà sorti | Un patient ne peut avoir qu'**une seule admission en cours** (409) | Éviter qu'un patient soit hospitalisé deux fois en même temps |
+| MS3 : contrainte d'unicité en base contre deux rendez-vous sur le même créneau | **Verrou** sur le médecin et le créneau pendant la réservation, erreur 409 | Garder l'historique : un créneau libéré par une annulation peut être réservé à nouveau |
+| MS3 : entité `Consultation` (compte rendu) | Statut `HONORE` du rendez-vous, accepté seulement après l'heure de fin | Suivre les consultations faites sans gérer de dossier médical |
+| MS3 : seulement producteur d'événements | Écoute aussi `ResultatDisponible` : un résultat critique crée une **demande de rendez-vous prioritaire** (`GET /api/appointments/requests`) | Proposer vite un rendez-vous à un patient à risque |
+| MS3 : réservation par le patient | Le médecin et l'admin peuvent aussi réserver pour un patient | Rendez-vous de suivi demandé par MS6 à la sortie |
 | — | MS6 : supervision **Prometheus + Grafana** (http://localhost:3000) : chambres, patients hospitalisés, alertes, temps de réponse | Valeur ajoutée |
 
 _Chaque membre complète ce tableau avec les écarts propres à son microservice._
