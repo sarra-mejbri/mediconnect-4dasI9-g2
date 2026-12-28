@@ -17,21 +17,30 @@ public class DemandeAnalyseService {
     private final DemandeAnalyseRepository repository;
     private final AnalyseRepository analyseRepository;
     private final LaboratoireService laboratoireService;
+    private final HospitalisationService hospitalisationService;
 
     public DemandeAnalyseService(DemandeAnalyseRepository repository,
                                  AnalyseRepository analyseRepository,
-                                 LaboratoireService laboratoireService) {
+                                 LaboratoireService laboratoireService,
+                                 HospitalisationService hospitalisationService) {
         this.repository = repository;
         this.analyseRepository = analyseRepository;
         this.laboratoireService = laboratoireService;
+        this.hospitalisationService = hospitalisationService;
     }
 
     public DemandeAnalyse create(Long laboratoireId, DemandeAnalyse demande) {
         demande.setId(null);
         demande.setLaboratoire(laboratoireService.findById(laboratoireId)); // 404 si le labo n'existe pas
-        if (demande.getPriorite() == null) demande.setPriorite(Priorite.NORMALE);
+        demande.setPriorite(calculerPriorite(demande));
         demande.setStatut(StatutDemande.EN_ATTENTE); // une nouvelle demande commence toujours en attente
         return repository.save(demande);
+    }
+
+    /** URGENTE si le medecin l'a choisi ou si le patient est hospitalise (MS6), sinon NORMALE. */
+    private Priorite calculerPriorite(DemandeAnalyse demande) {
+        if (demande.getPriorite() == Priorite.URGENTE) return Priorite.URGENTE;
+        return hospitalisationService.estHospitalise(demande.getPatientId()) ? Priorite.URGENTE : Priorite.NORMALE;
     }
 
     public List<DemandeAnalyse> findAll(String patientId, StatutDemande statut) {

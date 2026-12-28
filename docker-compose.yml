@@ -148,10 +148,14 @@ services:
       - "8082:8082"
     depends_on:
       postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
       config-server: { condition: service_started }
     environment:
       <<: *spring
       MS2_DB_URL: jdbc:postgresql://postgres:5432/ms2_analyses
+      RABBITMQ_HOST: rabbitmq
+      KEYCLOAK_JWK_URI: http://keycloak:8080/realms/mediconnect/protocol/openid-connect/certs
+      TZ: Africa/Tunis                   # dates des demandes et resultats a l'heure locale
 
   ms3-rendez-vous:
     build: ./Backend/ms3-rendez-vous
