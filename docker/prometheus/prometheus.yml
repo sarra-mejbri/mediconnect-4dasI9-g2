@@ -1,0 +1,9 @@
+# Prometheus lit les metriques de MS6 toutes les 5 secondes (valeur ajoutee MS6)
+global:
+  scrape_interval: 5s
+
+scrape_configs:
+  - job_name: ms6-hospitalisation
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["ms6-hospitalisation:8086"]

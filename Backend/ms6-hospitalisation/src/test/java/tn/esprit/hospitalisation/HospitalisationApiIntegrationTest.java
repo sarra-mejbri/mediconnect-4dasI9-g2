@@ -2,6 +2,7 @@ package tn.esprit.hospitalisation;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -45,6 +46,7 @@ class HospitalisationApiIntegrationTest {
     @Autowired ChambreRepository chambres;
     @Autowired AlerteHospitalisationRepository alertes;
     @Autowired ResultatConsumer consumer;
+    @Autowired MeterRegistry metriques;
     @MockBean RabbitTemplate rabbitTemplate;
     @MockBean RendezVousClient rendezVousClient;
 
@@ -299,6 +301,36 @@ class HospitalisationApiIntegrationTest {
         probleme(appel(post(url), "MEDECIN", "{\"patientId\":\"P002\",\"medecinId\":\"M001\",\"type\":\"URGENCE\"}"),
                 409, "Règle métier non respectée", url)
                 .andExpect(jsonPath("$.message").value("Ce patient est déjà hospitalisé : enregistrez d'abord sa sortie"));
+    }
+
+    // ---------------------------------------------------------------- metriques (Prometheus)
+
+    private double jauge(String nom, String... tags) {
+        return metriques.get("hospitalisation." + nom).tags(tags).gauge().value();
+    }
+
+    @Test
+    void lesMetriquesSuiventLesAdmissionsEtLesChambres() throws Exception {
+        double admissionsAvant = metriques.get("hospitalisation.admissions").tag("type", "URGENCE").counter().count();
+        double sortiesAvant = metriques.get("hospitalisation.sorties").tag("type", "DOMICILE").counter().count();
+        long c = chambre("101"), a = admettre("P001");
+        chambre("102");
+        sejour(a, c);
+        alerte("m1", "P002");
+
+        assertThat(jauge("patients.hospitalises")).isEqualTo(1);
+        assertThat(jauge("chambres", "etat", "occupee")).isEqualTo(1);
+        assertThat(jauge("chambres", "etat", "libre")).isEqualTo(1);
+        assertThat(jauge("alertes.en.attente")).isEqualTo(1);
+
+        sortie(a, "").andExpect(status().isCreated());
+        assertThat(jauge("patients.hospitalises")).isZero();
+        assertThat(jauge("chambres", "etat", "libre")).isEqualTo(2);
+        assertThat(jauge("rendezvous.a.planifier")).isEqualTo(1);
+        assertThat(metriques.get("hospitalisation.admissions").tag("type", "URGENCE").counter().count())
+                .isEqualTo(admissionsAvant + 1);
+        assertThat(metriques.get("hospitalisation.sorties").tag("type", "DOMICILE").counter().count())
+                .isEqualTo(sortiesAvant + 1);
     }
 
     // ---------------------------------------------------------------- RabbitMQ

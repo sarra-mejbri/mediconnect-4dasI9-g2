@@ -9,4 +9,6 @@ public interface AlerteHospitalisationRepository extends JpaRepository<AlerteHos
     boolean existsByEventId(String eventId);
     List<AlerteHospitalisation> findByTraiteeOrderByDateDesc(boolean traitee);
     List<AlerteHospitalisation> findByPatientIdAndTraiteeOrderByDateDesc(String patientId, boolean traitee);
+
+    long countByTraitee(boolean traitee);
 }
