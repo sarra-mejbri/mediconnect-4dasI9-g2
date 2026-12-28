@@ -16,6 +16,18 @@
   border-radius: 12px;
   padding: 0.6rem 0.9rem;
 }
+/* Place pour la fleche de la liste (le texte passait dessous) */
+.form-select {
+  padding-right: 2.25rem;
+}
+.actuelle {
+  background: #eaf3de;
+  color: #27500a;
+  border-radius: 999px;
+  padding: 0.1rem 0.6rem;
+  margin-left: 0.4rem;
+  font-size: 0.8rem;
+}
 .filtre {
   border: 1px solid var(--mc-bord);
   background: #fff;

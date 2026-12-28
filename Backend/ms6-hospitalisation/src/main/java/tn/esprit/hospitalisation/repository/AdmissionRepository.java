@@ -11,4 +11,6 @@ public interface AdmissionRepository extends JpaRepository<Admission, Long> {
     List<Admission> findByPatientId(String patientId);
     List<Admission> findByStatut(StatutSejour statut);
     List<Admission> findByPatientIdAndStatut(String patientId, StatutSejour statut);
+
+    long countByStatut(StatutSejour statut);
 }

@@ -2,6 +2,7 @@ package tn.esprit.hospitalisation;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -45,6 +46,7 @@ class HospitalisationApiIntegrationTest {
     @Autowired ChambreRepository chambres;
     @Autowired AlerteHospitalisationRepository alertes;
     @Autowired ResultatConsumer consumer;
+    @Autowired MeterRegistry metriques;
     @MockBean RabbitTemplate rabbitTemplate;
     @MockBean RendezVousClient rendezVousClient;
 
@@ -253,6 +255,82 @@ class HospitalisationApiIntegrationTest {
             appel(get("/api/admissions/" + autre + chemin), "PATIENT", null).andExpect(status().isForbidden());
         }
         appel(get("/api/admissions/" + mienne + "/stays"), "PATIENT", null).andExpect(status().isOk());
+    }
+
+    // ---------------------------------------------------------------- erreurs (Problem Details, RFC 9457)
+
+    /** Verifie le format commun ; "message" est le champ affiche par le front */
+    private ResultActions probleme(ResultActions r, int statut, String titre, String instance) throws Exception {
+        return r.andExpect(status().is(statut))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(statut))
+                .andExpect(jsonPath("$.title").value(titre))
+                .andExpect(jsonPath("$.detail").isNotEmpty())
+                .andExpect(jsonPath("$.instance").value(instance))
+                .andExpect(jsonPath("$.timestamp").isNotEmpty())
+                .andExpect(jsonPath("$.message").isNotEmpty());
+    }
+
+    @Test
+    void uneRequeteInvalideRenvoie400() throws Exception {
+        String url = "/api/admissions";
+        probleme(appel(post(url), "MEDECIN", "{\"patientId\":\"P001\",\"type\":\"URGENCE\"}"), 400, "Données invalides", url)
+                .andExpect(jsonPath("$.champs.medecinId").isNotEmpty())
+                .andExpect(jsonPath("$.champs.patientId").doesNotExist());
+        probleme(appel(post(url), "MEDECIN", "{\"patientId\":\"P001\",\"medecinId\":\"M001\",\"type\":\"AUTRE\"}"),
+                400, "Requête illisible", url);
+        probleme(appel(post(url), "MEDECIN", "{\"patientId\":"), 400, "Requête illisible", url);
+        probleme(appel(get(url + "/abc"), "MEDECIN", null), 400, "Paramètre invalide", url + "/abc");
+        probleme(appel(get(url).param("statut", "FINI"), "MEDECIN", null), 400, "Paramètre invalide", url);
+        assertThat(admissions.count()).isZero();
+
+        long a = admettre("P001");
+        probleme(appel(post(url + "/" + a + "/stays"), "MEDECIN", "{}"), 400, "Données invalides", url + "/" + a + "/stays");
+        probleme(appel(post(url + "/" + a + "/discharge"), "MEDECIN", "{}"), 400, "Données invalides", url + "/" + a + "/discharge");
+    }
+
+    @Test
+    void lesAutresErreursOntLeMemeFormat() throws Exception {
+        String url = "/api/admissions";
+        probleme(mvc.perform(get(url)), 401, "Non authentifié", url);
+        probleme(mvc.perform(get(url).header("Authorization", "Bearer faux")), 401, "Non authentifié", url);
+        probleme(appel(get(url + "/alerts"), "PATIENT", null), 403, "Accès refusé", url + "/alerts");
+        long autre = admettre("P002");
+        probleme(appel(get(url + "/" + autre), "PATIENT", null), 403, "Accès refusé", url + "/" + autre);
+        probleme(appel(get(url + "/999999"), "MEDECIN", null), 404, "Ressource introuvable", url + "/999999");
+        probleme(appel(post(url), "MEDECIN", "{\"patientId\":\"P002\",\"medecinId\":\"M001\",\"type\":\"URGENCE\"}"),
+                409, "Règle métier non respectée", url)
+                .andExpect(jsonPath("$.message").value("Ce patient est déjà hospitalisé : enregistrez d'abord sa sortie"));
+    }
+
+    // ---------------------------------------------------------------- metriques (Prometheus)
+
+    private double jauge(String nom, String... tags) {
+        return metriques.get("hospitalisation." + nom).tags(tags).gauge().value();
+    }
+
+    @Test
+    void lesMetriquesSuiventLesAdmissionsEtLesChambres() throws Exception {
+        double admissionsAvant = metriques.get("hospitalisation.admissions").tag("type", "URGENCE").counter().count();
+        double sortiesAvant = metriques.get("hospitalisation.sorties").tag("type", "DOMICILE").counter().count();
+        long c = chambre("101"), a = admettre("P001");
+        chambre("102");
+        sejour(a, c);
+        alerte("m1", "P002");
+
+        assertThat(jauge("patients.hospitalises")).isEqualTo(1);
+        assertThat(jauge("chambres", "etat", "occupee")).isEqualTo(1);
+        assertThat(jauge("chambres", "etat", "libre")).isEqualTo(1);
+        assertThat(jauge("alertes.en.attente")).isEqualTo(1);
+
+        sortie(a, "").andExpect(status().isCreated());
+        assertThat(jauge("patients.hospitalises")).isZero();
+        assertThat(jauge("chambres", "etat", "libre")).isEqualTo(2);
+        assertThat(jauge("rendezvous.a.planifier")).isEqualTo(1);
+        assertThat(metriques.get("hospitalisation.admissions").tag("type", "URGENCE").counter().count())
+                .isEqualTo(admissionsAvant + 1);
+        assertThat(metriques.get("hospitalisation.sorties").tag("type", "DOMICILE").counter().count())
+                .isEqualTo(sortiesAvant + 1);
     }
 
     // ---------------------------------------------------------------- RabbitMQ

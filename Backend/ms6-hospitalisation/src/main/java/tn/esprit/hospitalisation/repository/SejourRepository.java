@@ -26,4 +26,6 @@ public interface SejourRepository extends JpaRepository<Sejour, Long> {
             """)
     boolean existsChevauchement(@Param("chambreId") Long chambreId, @Param("sejourId") Long sejourId,
                                 @Param("debut") LocalDateTime debut, @Param("fin") LocalDateTime fin);
+
+    long countByStatut(StatutSejour statut);
 }

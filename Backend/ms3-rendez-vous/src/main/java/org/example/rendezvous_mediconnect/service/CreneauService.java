@@ -6,6 +6,7 @@ import org.example.rendezvous_mediconnect.domain.Creneau;
 import org.example.rendezvous_mediconnect.domain.Medecin;
 import org.example.rendezvous_mediconnect.repository.CreneauRepository;
 import org.example.rendezvous_mediconnect.repository.MedecinRepository;
+import org.example.rendezvous_mediconnect.security.UtilisateurConnecte;
 import org.example.rendezvous_mediconnect.repository.RendezVousRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,12 +22,14 @@ public class CreneauService {
     private final CreneauRepository creneauRepository;
     private final MedecinRepository medecinRepository;
     private final RendezVousRepository rendezVousRepository;
+    private final UtilisateurConnecte utilisateur;
 
     public CreneauService(CreneauRepository creneauRepository, MedecinRepository medecinRepository,
-                          RendezVousRepository rendezVousRepository) {
+                          RendezVousRepository rendezVousRepository, UtilisateurConnecte utilisateur) {
         this.creneauRepository = creneauRepository;
         this.medecinRepository = medecinRepository;
         this.rendezVousRepository = rendezVousRepository;
+        this.utilisateur = utilisateur;
     }
 
     @Transactional(readOnly = true)
@@ -44,6 +47,7 @@ public class CreneauService {
     public CreneauResponse create(Long medecinId, CreneauRequest request) {
         validateDates(request.debut(), request.fin());
         Medecin medecin = lockDoctor(medecinId);
+        utilisateur.verifierMedecin(medecin.getUserId());
         ensureNoSlotOverlap(medecinId, request.debut(), request.fin(), null);
         return toResponse(creneauRepository.save(new Creneau(request.debut(), request.fin(), medecin)));
     }
@@ -52,6 +56,7 @@ public class CreneauService {
     public CreneauResponse update(Long id, CreneauRequest request) {
         validateDates(request.debut(), request.fin());
         Creneau initial = requireCreneau(id);
+        utilisateur.verifierMedecin(initial.getMedecin().getUserId());
         lockDoctor(initial.getMedecin().getId());
         Creneau creneau = creneauRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new NotFoundException("Créneau introuvable : " + id));

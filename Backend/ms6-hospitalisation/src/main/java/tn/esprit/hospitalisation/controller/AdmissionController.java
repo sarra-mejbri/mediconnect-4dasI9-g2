@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import tn.esprit.hospitalisation.entity.Admission;
 import tn.esprit.hospitalisation.enums.StatutSejour;
+import tn.esprit.hospitalisation.metrics.MetriquesHospitalisation;
 import tn.esprit.hospitalisation.producer.HospitalisationProducer;
 import tn.esprit.hospitalisation.security.UtilisateurConnecte;
 import tn.esprit.hospitalisation.service.AdmissionService;
@@ -25,6 +26,7 @@ public class AdmissionController {
 
     private final AdmissionService service;
     private final HospitalisationProducer producer;
+    private final MetriquesHospitalisation metriques;
     private final UtilisateurConnecte utilisateur;
 
     @Operation(summary = "Admettre un patient")
@@ -33,6 +35,7 @@ public class AdmissionController {
     public ResponseEntity<Admission> create(@Valid @RequestBody Admission a) {
         Admission saved = service.create(a);
         producer.envoyerAdmissionCreee(saved);
+        metriques.admissionCreee(saved.getType());
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}").buildAndExpand(saved.getId()).toUri();
         return ResponseEntity.created(location).body(saved);

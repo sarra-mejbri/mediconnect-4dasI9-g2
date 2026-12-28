@@ -17,6 +17,16 @@ export class Creneau {
 
 export type StatutRendezVous = 'RESERVE' | 'CONFIRME' | 'ANNULE' | 'HONORE';
 
+// Creee par MS3 quand un resultat d'analyse est critique
+export class DemandeRendezVous {
+  id: number;
+  patientId: string;
+  demandeAnalyseId: number | null;
+  motif: string;
+  prioritaire: boolean;
+  date: string;
+}
+
 export class RendezVous {
   id: number;
   patientId: string;

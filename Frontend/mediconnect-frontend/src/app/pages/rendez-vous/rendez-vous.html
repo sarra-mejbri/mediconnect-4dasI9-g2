@@ -89,6 +89,21 @@
   }
 }
 
+@if (demandes().length > 0) {
+  <div class="mc-card mb-4">
+    <h2 class="h5 fw-semibold mb-1"><i class="bi bi-exclamation-triangle text-danger me-1"></i> Demandes prioritaires</h2>
+    <p class="texte-doux small mb-3">Patients à recevoir rapidement.</p>
+    @for (d of demandes(); track d.id) {
+      <div class="ligne d-flex flex-wrap align-items-center gap-2">
+        <span class="fw-semibold">{{ annuaire.nomPatient(d.patientId) }}</span>
+        <span class="texte-doux small">{{ d.motif }}</span>
+        <span class="texte-doux small ms-auto">{{ d.date | date: "d MMM 'à' HH:mm" }}</span>
+        <button class="btn btn-mc-light btn-sm" type="button" (click)="marquerTraitee(d)">Traitée</button>
+      </div>
+    }
+  </div>
+}
+
 <h2 class="h5 fw-semibold mb-3">{{ auth.isPatient() ? 'Mes rendez-vous' : 'Rendez-vous à venir' }}</h2>
 <div class="d-flex flex-column gap-3 mb-4">
   @for (r of aVenir(); track r.id; let i = $index) {
