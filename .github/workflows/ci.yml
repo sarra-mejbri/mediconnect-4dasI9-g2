@@ -1,8 +1,11 @@
-# Integration continue MediConnect (valeur ajoutee : CI/CD avec GitHub Actions)
-# A chaque push ou pull request vers main :
+# CI/CD MediConnect (valeur ajoutee : GitHub Actions)
+# CI - a chaque push ou pull request vers main :
 #   1. MS4 : compilation + tests (JUnit, H2, MockMvc) + construction de l'image Docker
 #   2. Front Angular : npm ci + ng build
 #   3. docker-compose.yml : verification de la syntaxe
+# CD - seulement sur main, si tout est vert :
+#   4. MS4 : publication de l'image sur Docker Hub (tags latest et sha-<commit>)
+# Secrets GitHub necessaires : DOCKERHUB_USERNAME et DOCKERHUB_TOKEN
 # Resultat visible dans l'onglet "Actions" du depot et sur chaque pull request.
 name: CI MediConnect
 
@@ -74,3 +77,62 @@ jobs:
 
       - name: Valider la syntaxe du fichier compose
         run: docker compose -f docker-compose.yml config --quiet
+
+  ms4-deploiement:
+    name: MS4 - publication Docker Hub (CD)
+    needs: [ ms4-traitements, frontend, docker-compose ]   # uniquement si toute la CI est verte
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/mediconnect-ms4-traitements
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Installer Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Construire le jar (tests deja passes dans la CI)
+        working-directory: Backend/ms4-traitements
+        run: mvn -B package -DskipTests
+
+      - name: Calculer les tags de l'image
+        id: tags
+        run: echo "court=sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - name: Connexion a Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Construire et publier l'image
+        uses: docker/build-push-action@v6
+        with:
+          context: Backend/ms4-traitements
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:latest
+            ${{ env.IMAGE }}:${{ steps.tags.outputs.court }}
+          labels: |
+            org.opencontainers.image.title=mediconnect-ms4-traitements
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+
+      - name: Resume du deploiement
+        run: |
+          {
+            echo "### MS4 publie sur Docker Hub"
+            echo ""
+            echo "| Image | Tags |"
+            echo "|---|---|"
+            echo "| \`${IMAGE}\` | \`latest\`, \`${{ steps.tags.outputs.court }}\` |"
+            echo ""
+            echo "Lancer cette version : \`docker pull ${IMAGE}:${{ steps.tags.outputs.court }}\`"
+            echo ""
+            echo "https://hub.docker.com/r/${IMAGE}/tags"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -111,9 +111,18 @@ Le realm est importé automatiquement au démarrage depuis [Documentation/keyclo
 - **Swagger** : http://localhost:8080/swagger-ui.html, choisir le service en haut à droite, bouton **Authorize** pour coller le jeton.
 - Les erreurs sont renvoyées au format **Problem Details** (`application/problem+json`).
 
-## Intégration continue
+## Intégration et déploiement continus (CI/CD)
 
-Le workflow [.github/workflows/ci.yml](.github/workflows/ci.yml) (GitHub Actions) s'exécute à chaque push et pull request vers `main` : build et tests de MS4, construction de son image Docker, build du front Angular et vérification du `docker-compose.yml`. Les résultats sont dans l'onglet **Actions** du dépôt.
+Le workflow [.github/workflows/ci.yml](.github/workflows/ci.yml) (GitHub Actions) :
+
+| Étape | Quand | Ce qu'elle fait |
+|---|---|---|
+| **CI** MS4 | chaque push et pull request | compilation, 11 tests (JUnit, H2, MockMvc), rapport des tests, construction de l'image Docker |
+| **CI** Front | chaque push et pull request | `npm ci` puis `ng build` |
+| **CI** Compose | chaque push et pull request | vérification du `docker-compose.yml` |
+| **CD** MS4 | push sur `main`, si toute la CI est verte | publication de l'image `sarra101/mediconnect-ms4-traitements` sur Docker Hub (tags `latest` et `sha-<commit>`) |
+
+La règle de protection de `main` exige que la CI soit verte avant de fusionner une pull request. Les résultats sont dans l'onglet **Actions** ; l'historique des déploiements dans **Environments → production**.
 
 ## Organisation Git
 
