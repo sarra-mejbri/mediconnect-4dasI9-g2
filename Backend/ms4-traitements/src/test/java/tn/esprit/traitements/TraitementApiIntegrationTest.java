@@ -14,6 +14,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -164,6 +165,86 @@ class TraitementApiIntegrationTest {
         mvc.perform(post("/api/treatments/" + id + "/prescriptions").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"medicamentId\":3,\"posologie\":\"1 comprime\",\"frequenceParJour\":1,\"heuresPrise\":\"08:00\"}"))
                 .andExpect(status().isConflict());
+    }
+
+    // ------------------------------------------------------------------ regles metier sur les statuts
+
+    private static String prise(LocalDateTime datePrevue, String statut) {
+        return """
+                {"datePrevue":"%s","statut":"%s"}
+                """.formatted(datePrevue.withNano(0), statut);
+    }
+
+    /** Traitement EN_COURS + une prescription, renvoie l'id de la prescription */
+    private long prescriptionEnCours(long traitementId) throws Exception {
+        return postEtLireId("/api/treatments/" + traitementId + "/prescriptions", """
+                {"medicamentId":3,"posologie":"1 comprime","frequenceParJour":1,"heuresPrise":"08:00"}
+                """);
+    }
+
+    @Test
+    @WithMockUser(roles = "MEDECIN")
+    void unTraitementTermineNePeutPasRedevenirEnCours() throws Exception {
+        LocalDate aujourdhui = LocalDate.now();
+        long id = postEtLireId("/api/treatments", """
+                {"patientId":"P001","medecinId":"M001","dateDebut":"%s","dateFin":"%s","statut":"TERMINE"}
+                """.formatted(aujourdhui.minusDays(10), aujourdhui.minusDays(5)));
+
+        mvc.perform(put("/api/treatments/" + id).contentType(MediaType.APPLICATION_JSON).content("""
+                        {"patientId":"P001","medecinId":"M001","dateDebut":"%s","dateFin":"%s","statut":"EN_COURS"}
+                        """.formatted(aujourdhui.minusDays(10), aujourdhui.minusDays(5))))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("terminé")));
+    }
+
+    @Test
+    @WithMockUser(roles = "MEDECIN")
+    void onNeConfirmePasUnePriseFuture() throws Exception {
+        long prescriptionId = prescriptionEnCours(postEtLireId("/api/treatments", traitement("P001")));
+        long priseId = postEtLireId("/api/prescriptions/" + prescriptionId + "/intakes",
+                prise(LocalDateTime.now().plusDays(2), "PREVUE"));
+
+        mvc.perform(put("/api/intakes/" + priseId).contentType(MediaType.APPLICATION_JSON)
+                        .content(prise(LocalDateTime.now().plusDays(2), "CONFIRMEE")))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    @WithMockUser(roles = "MEDECIN")
+    void unePriseConfirmeeNeRedevientPasOubliee() throws Exception {
+        long prescriptionId = prescriptionEnCours(postEtLireId("/api/treatments", traitement("P001")));
+        LocalDateTime ilYaUneHeure = LocalDateTime.now().minusHours(1);
+        long priseId = postEtLireId("/api/prescriptions/" + prescriptionId + "/intakes", prise(ilYaUneHeure, "PREVUE"));
+
+        mvc.perform(put("/api/intakes/" + priseId).contentType(MediaType.APPLICATION_JSON)
+                        .content(prise(ilYaUneHeure, "CONFIRMEE")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.statut").value("CONFIRMEE"));
+
+        mvc.perform(put("/api/intakes/" + priseId).contentType(MediaType.APPLICATION_JSON)
+                        .content(prise(ilYaUneHeure, "OUBLIEE")))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    @WithMockUser(roles = "MEDECIN")
+    void lesPrisesDUnTraitementAnnuleSontFigees() throws Exception {
+        LocalDate aujourdhui = LocalDate.now();
+        long traitementId = postEtLireId("/api/treatments", traitement("P001"));
+        long prescriptionId = prescriptionEnCours(traitementId);
+        LocalDateTime ilYaUneHeure = LocalDateTime.now().minusHours(1);
+        long priseId = postEtLireId("/api/prescriptions/" + prescriptionId + "/intakes", prise(ilYaUneHeure, "PREVUE"));
+
+        // EN_COURS -> ANNULE est autorise
+        mvc.perform(put("/api/treatments/" + traitementId).contentType(MediaType.APPLICATION_JSON).content("""
+                        {"patientId":"P001","medecinId":"M001","dateDebut":"%s","dateFin":"%s","statut":"ANNULE"}
+                        """.formatted(aujourdhui, aujourdhui.plusDays(3))))
+                .andExpect(status().isOk());
+
+        mvc.perform(put("/api/intakes/" + priseId).contentType(MediaType.APPLICATION_JSON)
+                        .content(prise(ilYaUneHeure, "CONFIRMEE")))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("annulé")));
     }
 
     private long creerCommeMedecin(String body) throws Exception {

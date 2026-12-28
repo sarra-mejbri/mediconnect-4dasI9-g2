@@ -37,13 +37,31 @@ public class TraitementService {
         t.setMedecinId(data.getMedecinId());
         t.setDateDebut(data.getDateDebut());
         t.setDateFin(data.getDateFin());
-        if (data.getStatut() != null) t.setStatut(data.getStatut());
+        if (data.getStatut() != null) {
+            verifierChangementStatut(t.getStatut(), data.getStatut());
+            t.setStatut(data.getStatut());
+        }
         verifierDates(t);
         return repository.save(t);
     }
 
     public void delete(Long id) {
         repository.delete(findById(id)); // supprime aussi ses prescriptions et prises (cascade)
+    }
+
+    /**
+     * Regle metier (A) : un traitement TERMINE ou ANNULE est clos, son statut ne change plus.
+     * Pour reprendre un traitement, le medecin en cree un nouveau.
+     */
+    private void verifierChangementStatut(StatutTraitement actuel, StatutTraitement nouveau) {
+        if (actuel != StatutTraitement.EN_COURS && nouveau != actuel) {
+            throw new RegleMetierException("Le traitement est " + libelle(actuel)
+                    + " : il ne peut plus changer de statut. Créez un nouveau traitement.");
+        }
+    }
+
+    static String libelle(StatutTraitement statut) {
+        return statut == StatutTraitement.TERMINE ? "terminé" : statut == StatutTraitement.ANNULE ? "annulé" : "en cours";
     }
 
     /** Regle metier : la date de fin ne peut pas preceder la date de debut */

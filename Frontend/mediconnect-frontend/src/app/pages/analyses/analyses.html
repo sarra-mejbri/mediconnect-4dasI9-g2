@@ -96,7 +96,7 @@
                       </select>
                     </div>
                     <div class="col-12 d-flex gap-2">
-                      <button class="btn btn-mc btn-sm" type="submit">Enregistrer</button>
+                      <button class="btn btn-mc btn-sm" type="submit" [disabled]="!parametre().trim() || !valeur().trim()">Enregistrer</button>
                       <button class="btn btn-mc-light btn-sm" type="button" (click)="analyseEnSaisie.set(null)">Annuler</button>
                     </div>
                   </form>

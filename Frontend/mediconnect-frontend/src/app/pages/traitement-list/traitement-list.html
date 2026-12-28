@@ -47,11 +47,15 @@
       </div>
       <div class="col-md-4">
         <label class="form-label small" for="dateFin">Fin (facultatif)</label>
-        <input id="dateFin" name="dateFin" type="date" class="form-control" [(ngModel)]="nouveau.dateFin" />
+        <input id="dateFin" name="dateFin" type="date" class="form-control" [class.is-invalid]="datesIncoherentes()"
+          [min]="nouveau.dateDebut" [(ngModel)]="nouveau.dateFin" />
+        @if (datesIncoherentes()) {
+          <div class="invalid-feedback">La date de fin doit être après la date de début.</div>
+        }
       </div>
     </div>
     <div class="d-flex gap-2 mt-3">
-      <button class="btn btn-mc" type="submit" [disabled]="!nouveau.patientId">Créer le traitement</button>
+      <button class="btn btn-mc" type="submit" [disabled]="!nouveau.patientId || !nouveau.dateDebut || datesIncoherentes()">Créer le traitement</button>
       <button class="btn btn-mc-light" type="button" (click)="formulaireOuvert.set(false)">Annuler</button>
     </div>
   </form>

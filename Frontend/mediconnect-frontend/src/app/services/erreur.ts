@@ -1,15 +1,32 @@
 import { HttpErrorResponse } from '@angular/common/http';
 
-// Message lisible a partir d'une erreur HTTP renvoyee par la Gateway ou un microservice
+// Message lisible a partir d'une erreur HTTP renvoyee par la Gateway ou un microservice.
+// Les microservices repondent au format Problem Details (RFC 9457) :
+// { title, status, detail, champs | fields, ... } ; on affiche "detail" (ou "message").
+type Probleme = {
+  detail?: string;
+  message?: string;
+  champs?: Record<string, string>;
+  fields?: Record<string, string>;
+};
+
 export function messageErreur(err: unknown): string {
   if (err instanceof HttpErrorResponse) {
     if (err.status === 0 || err.status === 502 || err.status === 503) {
       return 'Le service est momentanément indisponible. Réessayez dans un instant.';
     }
+    if (err.status === 401) return 'Votre session a expiré. Reconnectez-vous.';
     if (err.status === 403) return "Vous n'avez pas l'autorisation d'effectuer cette action.";
+
+    const corps = (typeof err.error === 'object' ? err.error : null) as Probleme | null;
+    // 400 de validation : on liste les champs refuses
+    const champs = corps?.champs ?? corps?.fields;
+    if (champs && Object.keys(champs).length) {
+      return 'Données invalides : ' + Object.values(champs).join(' · ');
+    }
+    const texte = corps?.detail || corps?.message;
+    if (texte) return texte;
     if (err.status === 404) return 'Élément introuvable.';
-    const corps = err.error as { message?: string; error?: string } | null;
-    return corps?.message ?? 'Une erreur est survenue. Réessayez.';
   }
   return 'Une erreur est survenue. Réessayez.';
 }

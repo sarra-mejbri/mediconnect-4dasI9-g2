@@ -50,6 +50,15 @@ export class DetailTraitement implements OnInit {
   // Historique deplie pour une prescription
   historiqueOuvert = signal<number | null>(null);
 
+  // Memes regles que MS4 : boutons seulement si le traitement est EN_COURS (regle C),
+  // la prise encore PREVUE (regle D) et son heure dans moins d'1 h (regle B)
+  peutAgirSur(prise: Prise): boolean {
+    if (prise.statut !== 'PREVUE' || !this.peutModifierPrise()) return false;
+    if (this.traitement()?.statut !== 'EN_COURS') return false;
+    const dansUneHeure = new Date(Date.now() + 60 * 60 * 1000);
+    return new Date(prise.datePrevue) <= dansUneHeure;
+  }
+
   // Prises du jour, a venir (3 prochaines) et passees, pour une prescription
   priseDuJour(prescriptionId: number): Prise[] {
     return (this.prises()[prescriptionId] ?? []).filter((p) => p.datePrevue.startsWith(aujourdhui()));

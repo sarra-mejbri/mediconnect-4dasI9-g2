@@ -38,11 +38,18 @@ export class TraitementList implements OnInit {
   formulaireOuvert = signal(false);
   nouveau: Traitement = this.traitementVide();
 
+  // Meme regle que MS4 (409) verifiee avant l'envoi : fin avant debut
+  datesIncoherentes(): boolean {
+    return !!this.nouveau.dateFin && !!this.nouveau.dateDebut && this.nouveau.dateFin < this.nouveau.dateDebut;
+  }
+
   ngOnInit(): void {
     this.charger();
   }
 
   creer(): void {
+    if (this.datesIncoherentes()) return;
+    this.erreur.set('');
     this.traitementService.creerTraitement(this.nouveau).subscribe({
       next: () => {
         this.formulaireOuvert.set(false);
