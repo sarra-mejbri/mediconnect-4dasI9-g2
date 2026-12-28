@@ -1544,6 +1544,258 @@
               }
             }
           ]
+        },
+        {
+          "name": "Demande - patient hospitalise (Feign MS6 : URGENTE)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/lab-requests?laboratoireId=1",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "lab-requests"
+              ],
+              "query": [
+                {
+                  "key": "laboratoireId",
+                  "value": "1"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_medecin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"P001\",\n  \"medecinId\": \"M001\",\n  \"datePrelevement\": \"2027-01-05T08:30:00\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Priorite URGENTE', () => pm.expect(pm.response.json().priorite).to.eql('URGENTE'));",
+                  "pm.collectionVariables.set('demandeId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Analyse - ajouter a la demande",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/lab-requests/{{demandeId}}/analyses",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "lab-requests",
+                "{{demandeId}}",
+                "analyses"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_medecin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"CRP\",\n  \"description\": \"Recherche d'inflammation\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('analyseId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "403 - le medecin saisit un resultat",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/analyses/{{analyseId}}/result",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "analyses",
+                "{{analyseId}}",
+                "result"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_medecin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valeurs\": {\n    \"crp\": 180\n  },\n  \"unite\": \"mg/L\",\n  \"interpretation\": \"CRITIQUE\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Resultat critique - laborantin (RabbitMQ : MS3, MS4, MS6, MS7)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/analyses/{{analyseId}}/result",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "analyses",
+                "{{analyseId}}",
+                "result"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_laborantin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valeurs\": {\n    \"crp\": 180\n  },\n  \"unite\": \"mg/L\",\n  \"interpretation\": \"CRITIQUE\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "409 - deuxieme resultat refuse",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/analyses/{{analyseId}}/result",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "analyses",
+                "{{analyseId}}",
+                "result"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_laborantin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valeurs\": {\n    \"crp\": 180\n  },\n  \"unite\": \"mg/L\",\n  \"interpretation\": \"CRITIQUE\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -2662,6 +2914,14 @@
     },
     {
       "key": "dans7jours",
+      "value": ""
+    },
+    {
+      "key": "demandeId",
+      "value": ""
+    },
+    {
+      "key": "analyseId",
       "value": ""
     }
   ]
