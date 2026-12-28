@@ -3,7 +3,9 @@ package com.mediconnect.medicaments.service;
 import com.mediconnect.medicaments.entity.Medicament;
 import com.mediconnect.medicaments.repository.MedicamentRepository;
 import lombok.AllArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -25,7 +27,8 @@ public class MedicamentServiceImpl implements IMedicamentService {
 
     @Override
     public Medicament retrieveMedicament(Long id) {
-        return medicamentRepository.findById(id).orElse(null);
+        return medicamentRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Médicament introuvable"));
     }
 
     @Override

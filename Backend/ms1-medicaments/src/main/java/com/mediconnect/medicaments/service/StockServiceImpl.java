@@ -8,7 +8,9 @@ import com.mediconnect.medicaments.repository.MedicamentRepository;
 import com.mediconnect.medicaments.repository.PharmacieRepository;
 import com.mediconnect.medicaments.repository.StockRepository;
 import lombok.AllArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -33,7 +35,8 @@ public class StockServiceImpl implements IStockService {
 
     @Override
     public Stock retrieveStock(Long id) {
-        return stockRepository.findById(id).orElse(null);
+        return stockRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Stock introuvable"));
     }
 
     @Override
@@ -48,8 +51,10 @@ public class StockServiceImpl implements IStockService {
 
     @Override
     public Stock affecterStockAPharmacieEtMedicament(Stock stock, Long idPharmacie, Long idMedicament) {
-        Pharmacie pharmacie = pharmacieRepository.findById(idPharmacie).orElse(null);
-        Medicament medicament = medicamentRepository.findById(idMedicament).orElse(null);
+        Pharmacie pharmacie = pharmacieRepository.findById(idPharmacie)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Pharmacie introuvable"));
+        Medicament medicament = medicamentRepository.findById(idMedicament)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Médicament introuvable"));
 
         stock.setPharmacie(pharmacie);
         stock.setMedicament(medicament);

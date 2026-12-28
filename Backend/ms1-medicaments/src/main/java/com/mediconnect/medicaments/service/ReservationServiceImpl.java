@@ -28,10 +28,8 @@ public class ReservationServiceImpl implements IReservationService {
         verifierQuantite(reservation);
 
         // Ligne verrouillée jusqu'au commit : deux clics rapides ne créent pas deux réservations
-        Stock stock = stockRepository.findWithLockById(idStock).orElse(null);
-        if (stock == null) {
-            return null;
-        }
+        Stock stock = stockRepository.findWithLockById(idStock)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Stock introuvable"));
 
         // Une seule réservation active par patient pour le même médicament dans la même pharmacie
         if (reservationRepository.existsByPatientIdAndStockIdAndStatutIn(reservation.getPatientId(), idStock,
@@ -107,7 +105,8 @@ public class ReservationServiceImpl implements IReservationService {
 
     @Override
     public Reservation retrieveReservation(Long id) {
-        return reservationRepository.findById(id).orElse(null);
+        return reservationRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Réservation introuvable"));
     }
 
     @Override
@@ -135,10 +134,8 @@ public class ReservationServiceImpl implements IReservationService {
     @Override
     @Transactional
     public Reservation changerStatutReservation(Long idReservation, StatutReservation nouveauStatut) {
-        Reservation reservation = reservationRepository.findWithLockById(idReservation).orElse(null);
-        if (reservation == null) {
-            return null;
-        }
+        Reservation reservation = reservationRepository.findWithLockById(idReservation)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Réservation introuvable"));
 
         if (!reservation.getStatut().peutPasserA(nouveauStatut)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,

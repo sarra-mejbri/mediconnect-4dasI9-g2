@@ -184,5 +184,17 @@ car MS4 et MS5 les lisent avec OpenFeign. Par la Gateway, le token reste obligat
 - Cycle : `EN_ATTENTE` → `CONFIRMEE` → `RETIREE`, ou `ANNULEE` avant le retrait ; tout autre changement : **409**.
 - Le stock est décrémenté dès la réservation ; il est restitué si elle est annulée.
 
+### Erreurs (Problem Details, RFC 9457)
+Toutes les erreurs sont renvoyées en `application/problem+json` : `type`, `title`, `status`, `detail`, `instance`, `timestamp`,
+et `message` (copie de `detail`, affichée par le front).
+
+| Code | Cas |
+|---|---|
+| 400 | quantité inférieure à 1, JSON illisible, paramètre du mauvais type |
+| 401 | token absent, expiré ou invalide |
+| 403 | rôle insuffisant, ou données d'un autre patient |
+| 404 | médicament, pharmacie, stock ou réservation introuvable |
+| 409 | stock insuffisant, réservation en double, changement de statut impossible |
+
 ### Tests
 `mvn test` : base H2, RabbitMQ et MS7 simulés (aucun service à démarrer).

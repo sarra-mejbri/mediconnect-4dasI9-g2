@@ -312,4 +312,47 @@ class MedicamentApiIntegrationTest {
                 .andExpect(jsonPath("$.pharmacies[0].risqueRupture").isEmpty());
         appel(get("/api/medications/999999/availability"), "PATIENT", null).andExpect(status().isNotFound());
     }
+
+    // ---------------------------------------------------------------- Erreurs Problem Details
+
+    private void probleme(ResultActions reponse, int statut, String titre, String url) throws Exception {
+        reponse.andExpect(status().is(statut))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.type").value("about:blank"))
+                .andExpect(jsonPath("$.title").value(titre))
+                .andExpect(jsonPath("$.status").value(statut))
+                .andExpect(jsonPath("$.instance").value(url))
+                .andExpect(jsonPath("$.timestamp").isNotEmpty());
+        JsonNode json = mapper.readTree(reponse.andReturn().getResponse().getContentAsByteArray());
+        assertThat(json.get("detail").asText()).isNotBlank();
+        assertThat(json.get("message")).isEqualTo(json.get("detail")); // champ lu par le front
+    }
+
+    @Test
+    void lesErreursSontAuFormatProblemDetails() throws Exception {
+        Stock s = stock(3, 1);
+        String reserver = "/api/reservations/add/" + s.getId();
+        probleme(demander(s, 0), 400, "Données invalides", reserver);
+        probleme(demander(s, 9), 409, "Règle métier non respectée", reserver);
+        probleme(appel(post(reserver), "PATIENT", "pas du json"), 400, "Requête illisible", reserver);
+        probleme(appel(get("/api/medications/get/abc"), "PATIENT", null), 400, "Paramètre invalide", "/api/medications/get/abc");
+        probleme(mvc.perform(get("/api/stocks/all")), 401, "Non authentifié", "/api/stocks/all");
+        probleme(mvc.perform(get("/api/stocks/all").header("Authorization", "Bearer faux")), 401, "Non authentifié", "/api/stocks/all");
+        probleme(appel(get("/api/stocks/all"), "PATIENT", null), 403, "Accès refusé", "/api/stocks/all");
+        probleme(appel(get("/api/reservations/patient/P002"), "PATIENT", null), 403, "Accès refusé", "/api/reservations/patient/P002");
+    }
+
+    @Test
+    void uneRessourceInconnueRenvoie404() throws Exception {
+        for (String url : new String[]{"/api/medications/get/999999", "/api/pharmacies/get/999999",
+                "/api/stocks/get/999999", "/api/reservations/get/999999", "/api/medications/999999/availability"}) {
+            probleme(appel(get(url), "ADMIN", null), 404, "Ressource introuvable", url);
+        }
+        appel(post("/api/reservations/add/999999"), "PATIENT", "{\"patientId\":\"P001\",\"quantite\":1}").andExpect(status().isNotFound());
+        appel(put("/api/reservations/changer-statut/999999/ANNULEE"), "ADMIN", null).andExpect(status().isNotFound());
+        String affecter = "{\"quantite\":5,\"seuilAlerte\":1}";
+        appel(post("/api/stocks/affecter/999999/" + medicament.getId()), "ADMIN", affecter).andExpect(status().isNotFound());
+        appel(post("/api/stocks/affecter/" + pharmacie.getId() + "/999999"), "ADMIN", affecter).andExpect(status().isNotFound());
+        assertThat(stocks.count()).isZero();
+    }
 }

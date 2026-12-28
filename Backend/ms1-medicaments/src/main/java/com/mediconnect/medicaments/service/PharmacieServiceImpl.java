@@ -3,7 +3,9 @@ package com.mediconnect.medicaments.service;
 import com.mediconnect.medicaments.entity.Pharmacie;
 import com.mediconnect.medicaments.repository.PharmacieRepository;
 import lombok.AllArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -25,7 +27,8 @@ public class PharmacieServiceImpl implements IPharmacieService {
 
     @Override
     public Pharmacie retrievePharmacie(Long id) {
-        return pharmacieRepository.findById(id).orElse(null);
+        return pharmacieRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Pharmacie introuvable"));
     }
 
     @Override
