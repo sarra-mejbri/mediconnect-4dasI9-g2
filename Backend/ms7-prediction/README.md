@@ -6,7 +6,7 @@ Pour chaque besoin, **plusieurs modeles sont compares par backtest et le meilleu
 
 ## Lancer en local
 
-Prerequis : Eureka (8761), RabbitMQ (5672) et MongoDB (27017) demarres.
+Prerequis : Eureka (8761), RabbitMQ (5672), MongoDB (27017) et Keycloak (8180) demarres.
 
 ```bash
 # MongoDB avec Docker (une seule fois)
@@ -19,21 +19,31 @@ pip install -r requirements.txt
 uvicorn app.main:app --port 8087
 ```
 
-Swagger : http://localhost:8087/docs - Eureka affiche **MS7-PREDICTION**.
-Pour la demonstration : `POST /api/demo/seed` (90 jours d'historique synthetique), puis les endpoints ci-dessous.
+Swagger : http://localhost:8087/docs (ou via la Gateway : http://localhost:8080/swagger-ui.html) - Eureka affiche **MS7-PREDICTION**.
+Pour la demonstration : `POST /api/demo/seed` avec un jeton **admin1** (90 jours d'historique synthetique), puis les endpoints ci-dessous.
+
+## Securite
+
+Comme les services Spring, MS7 est un *resource server* :
+- le jeton Keycloak est verifie dans MS7 (signature avec les cles JWKS du realm, expiration, emetteur) : `app/securite.py` ;
+- les roles sont lus dans `resource_access.mediconnect-gateway.roles` et controles par endpoint (equivalent de `@PreAuthorize`) ;
+- 401 sans jeton ou jeton invalide, 403 si le role ne convient pas, 503 si Keycloak est injoignable ;
+- toutes les erreurs sont au format **Problem Details** (`application/problem+json`) : `app/erreurs.py`.
+
+Variables : `KEYCLOAK_JWK_URI` (cles publiques) et `KEYCLOAK_ISSUER_URI` (emetteur attendu, `http://localhost:8180/realms/mediconnect`).
 
 ## Endpoints
 
-| Methode | Endpoint | Description |
-|---|---|---|
-| GET | `/api/forecast/medications?pharmacieId=&medicamentId=` | Demande prevue sur 7 jours, intervalle a 90 %, probabilite de rupture (aussi appele par MS1) |
-| GET | `/api/forecast/rooms?jours=7` | Admissions, sorties et occupation prevues des chambres |
-| GET | `/api/recommendations/pharmacies?medicamentId=` | Pharmacies ou le medicament a le plus faible risque de rupture |
-| GET | `/api/recommendations/restock?pharmacieId=` | Quantites a commander (niveau de service 95 %) |
-| GET | `/api/forecast/adherence?patientId=` | Observance et risque d'oubli par heure de prise (evenements de MS4) |
-| GET | `/api/models/metrics` | Scores des modeles candidats et modele retenu |
-| POST | `/api/models/retrain` | Reentrainement sur les evenements stockes |
-| POST | `/api/demo/seed?jours=90` | Historique synthetique realiste + reentrainement |
+| Methode | Endpoint | Description | Roles |
+|---|---|---|---|
+| GET | `/api/forecast/medications?pharmacieId=&medicamentId=` | Demande prevue sur 7 jours, intervalle a 90 %, probabilite de rupture (aussi appele par MS1) | tous |
+| GET | `/api/forecast/rooms?jours=7` | Admissions, sorties et occupation prevues des chambres | MEDECIN, PHARMACIEN, ADMIN |
+| GET | `/api/recommendations/pharmacies?medicamentId=` | Pharmacies ou le medicament a le plus faible risque de rupture | tous |
+| GET | `/api/recommendations/restock?pharmacieId=` | Quantites a commander (niveau de service 95 %) | MEDECIN, PHARMACIEN, ADMIN |
+| GET | `/api/forecast/adherence?patientId=` | Observance et risque d'oubli par heure de prise (evenements de MS4) | PATIENT (lui-meme), MEDECIN, PHARMACIEN, ADMIN |
+| GET | `/api/models/metrics` | Scores des modeles candidats et modele retenu | MEDECIN, PHARMACIEN, ADMIN |
+| POST | `/api/models/retrain` | Reentrainement sur les evenements stockes | ADMIN |
+| POST | `/api/demo/seed?jours=90` | Historique synthetique realiste + reentrainement | ADMIN |
 
 ## Modeles
 

@@ -33,3 +33,9 @@ HORIZON_JOURS = 7           # previsions sur 7 jours
 JOURS_TEST = 14             # backtest : 2 semaines de test (2 fenetres de 7 jours)
 NIVEAU_SERVICE = 0.95       # reapprovisionnement : couvrir 95 % des scenarios de demande
 CAPACITE_LITS = int(os.getenv("CAPACITE_LITS", "60"))  # capacite totale de l'hopital
+
+# ---- Securite Keycloak (meme realm que la Gateway et les services Spring) ----
+# Dans Docker : JWKS lu sur keycloak:8080 ; l'emetteur des jetons reste http://localhost:8180 (KC_HOSTNAME)
+KEYCLOAK_ISSUER = os.getenv("KEYCLOAK_ISSUER_URI", "http://localhost:8180/realms/mediconnect")
+KEYCLOAK_JWK_URI = os.getenv("KEYCLOAK_JWK_URI",
+                             "http://localhost:8180/realms/mediconnect/protocol/openid-connect/certs")

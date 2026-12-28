@@ -48,7 +48,7 @@ public class GatewayApplication {
                         .path("/api/admissions/**", "/api/rooms/**")
                         .uri("lb://ms6-hospitalisation"))
                 .route("ms7-prediction", r -> r
-                        .path("/api/forecast/**", "/api/recommendations/**", "/api/demo/**")
+                        .path("/api/forecast/**", "/api/recommendations/**", "/api/models/**", "/api/demo/**")
                         .uri("lb://ms7-prediction"))
 
                 // ---- Routes de documentation (Swagger unifie) ----

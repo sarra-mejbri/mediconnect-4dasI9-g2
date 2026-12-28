@@ -233,6 +233,7 @@ services:
       HOST_NAME: ms7-prediction          # adresse annoncee a Eureka
       RABBITMQ_HOST: rabbitmq
       MONGO_URL: mongodb://mongodb:27017
+      KEYCLOAK_JWK_URI: http://keycloak:8080/realms/mediconnect/protocol/openid-connect/certs   # MS7 verifie aussi le jeton
 
   # ------------------------------------------------------------- frontend
   frontend:

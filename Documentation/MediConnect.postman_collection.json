@@ -566,6 +566,45 @@
               }
             }
           ]
+        },
+        {
+          "name": "403 - un patient reinitialise l'historique de MS7",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_patient}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{gateway}}/api/demo/seed",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "demo",
+                "seed"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -845,7 +884,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{gateway}}/api/forecast/adherence",
+              "raw": "{{gateway}}/api/forecast/adherence?patientId=P001",
               "host": [
                 "{{gateway}}"
               ],
@@ -853,6 +892,12 @@
                 "api",
                 "forecast",
                 "adherence"
+              ],
+              "query": [
+                {
+                  "key": "patientId",
+                  "value": "P001"
+                }
               ]
             },
             "auth": {
@@ -2391,7 +2436,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{gateway}}/api/forecast/adherence",
+              "raw": "{{gateway}}/api/forecast/adherence?patientId=P001",
               "host": [
                 "{{gateway}}"
               ],
@@ -2399,6 +2444,12 @@
                 "api",
                 "forecast",
                 "adherence"
+              ],
+              "query": [
+                {
+                  "key": "patientId",
+                  "value": "P001"
+                }
               ]
             },
             "auth": {
@@ -2430,7 +2481,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{gateway}}/api/recommendations/pharmacies",
+              "raw": "{{gateway}}/api/recommendations/pharmacies?medicamentId=3",
               "host": [
                 "{{gateway}}"
               ],
@@ -2438,6 +2489,12 @@
                 "api",
                 "recommendations",
                 "pharmacies"
+              ],
+              "query": [
+                {
+                  "key": "medicamentId",
+                  "value": "3"
+                }
               ]
             },
             "auth": {
@@ -2469,7 +2526,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{gateway}}/api/recommendations/restock",
+              "raw": "{{gateway}}/api/recommendations/restock?pharmacieId=1",
               "host": [
                 "{{gateway}}"
               ],
@@ -2477,6 +2534,12 @@
                 "api",
                 "recommendations",
                 "restock"
+              ],
+              "query": [
+                {
+                  "key": "pharmacieId",
+                  "value": "1"
+                }
               ]
             },
             "auth": {
@@ -2487,6 +2550,45 @@
                   "value": "{{token_pharmacien}}",
                   "type": "string"
                 }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Comparaison des modeles (backtest)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_admin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{gateway}}/api/models/metrics",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "models",
+                "metrics"
               ]
             }
           },
