@@ -52,6 +52,11 @@ public class DemandeAnalyse {
     @JoinColumn(name = "laboratoire_id", nullable = false)
     private Laboratoire laboratoire;
 
+    /** Evenement RabbitMQ a l'origine de la demande (null si elle est creee par un medecin) */
+    @JsonIgnore
+    @Column(name = "event_id", length = 64, unique = true)
+    private String eventId;
+
     public DemandeAnalyse() {
     }
 
@@ -78,6 +83,9 @@ public class DemandeAnalyse {
 
     public StatutDemande getStatut() { return statut; }
     public void setStatut(StatutDemande statut) { this.statut = statut; }
+
+    public String getEventId() { return eventId; }
+    public void setEventId(String eventId) { this.eventId = eventId; }
 
     public Laboratoire getLaboratoire() { return laboratoire; }
     public void setLaboratoire(Laboratoire laboratoire) { this.laboratoire = laboratoire; }

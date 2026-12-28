@@ -17,4 +17,6 @@ public interface DemandeAnalyseRepository extends JpaRepository<DemandeAnalyse, 
     List<DemandeAnalyse> findByLaboratoire_Id(Long laboratoireId);
 
     boolean existsByLaboratoire_Id(Long laboratoireId);
+
+    boolean existsByEventId(String eventId);
 }

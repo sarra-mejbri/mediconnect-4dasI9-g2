@@ -1,11 +1,15 @@
 package com.mediconnect.ms2;
 
 import com.jayway.jsonpath.JsonPath;
+import com.mediconnect.ms2.client.HospitalisationClient;
 import org.junit.jupiter.api.Test;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -22,10 +26,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "spring.sql.init.mode=never"
 })
 @AutoConfigureMockMvc
+@WithMockUser(roles = "ADMIN") // la securite est testee dans SecuriteEtCommunicationTest
 class DiagrammeAnalysesTest {
 
     @Autowired
     MockMvc mvc;
+
+    @MockBean
+    RabbitTemplate rabbitTemplate;
+
+    @MockBean
+    HospitalisationClient hospitalisationClient; // liste vide = patient non hospitalise
 
     private Long postId(String url, String json) throws Exception {
         String body = mvc.perform(post(url).contentType(MediaType.APPLICATION_JSON).content(json))
@@ -56,7 +67,7 @@ class DiagrammeAnalysesTest {
         mvc.perform(post("/api/lab-requests").param("laboratoireId", labId.toString())
                         .contentType(MediaType.APPLICATION_JSON).content("{\"patientId\":\"\"}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.erreurs.medecinId").exists());
+                .andExpect(jsonPath("$.champs.medecinId").exists());
 
         // 1..* : pas de passage a PRELEVEE sans analyse -> 409
         String prelevee = demandeJson.replace("}", ",\"statut\":\"PRELEVEE\",\"priorite\":\"URGENTE\"}");
