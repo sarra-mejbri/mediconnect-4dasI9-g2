@@ -1,0 +1,177 @@
+<div class="page-heading">
+  <div><div class="overline">ESPACE CLINIQUE · {{ liveMode() === 'live' ? 'MS3 CONNECTÉ' : 'MS3 HORS CONNEXION' }}</div><h1>{{ definition().title }}</h1>
+    <p class="management-description">{{ definition().description }}</p></div>
+  @if (kind() !== 'payments') { <button class="primary" [disabled]="!editable()" (click)="open('edit')"><mc-icon name="plus"/> Ajouter</button> }
+  @else { <button class="primary" (click)="checkout.set(true)"><mc-icon name="plus"/> Préparer un paiement</button> }
+</div>
+@if (checkout()) {
+  <mc-payment-checkout (closed)="checkout.set(false); $event && message.emit('Brouillon local enregistré.')"/>
+}
+@if (kind() === 'slots') {
+  <div class="management-tabs">
+    <button [class.selected]="!absenceMode()" (click)="changeTab(false)">Créneaux</button>
+    <button [class.selected]="absenceMode()" (click)="changeTab(true)">Repos et congés</button>
+  </div>
+  @if (!absenceMode()) {
+    <section class="panel slot-calendar">
+      <div class="month-nav"><strong>{{ monthLabel() }}</strong>
+        <div><button class="icon-button" aria-label="Mois précédent" (click)="moveMonth(-1)"><mc-icon name="left"/></button>
+          <button class="icon-button" aria-label="Mois suivant" (click)="moveMonth(1)"><mc-icon name="right"/></button></div>
+      </div>
+      <div class="calendar-grid">
+        @for (label of ['L','M','M','J','V','S','D']; track $index) { <span class="weekday">{{ label }}</span> }
+        @for (day of calendarDays(); track day.key) {
+          <button class="date-cell" [class.muted]="!day.current" [class.selected]="date() === day.key"
+            [attr.aria-label]="day.key" (click)="date.set(date() === day.key ? '' : day.key); page.set(0)">
+            {{ day.day }} @if (day.occupied) { <i></i> }
+          </button>
+        }
+      </div>
+    </section>
+  }
+}
+@if (kind() === 'payments') {
+  <div class="metrics management-metrics">
+    <article class="metric"><div><span class="metric-label">Transactions enregistrées</span><strong>{{ all().length }}</strong></div></article>
+    <article class="metric"><div><span class="metric-label">Montant payé · TND</span><strong>{{ totalPaid() }}</strong></div></article>
+    <article class="metric"><div><span class="metric-label">En attente</span><strong>{{ pendingPayments() }}</strong></div></article>
+    <article class="metric"><div><span class="metric-label">Remboursés</span><strong>{{ refundedPayments() }}</strong></div></article>
+  </div>
+  <p class="hint">Les paiements sont traités par Stripe. Leur confirmation ne peut pas être synchronisée à MediConnect sans API serveur.</p>
+}
+@if (kind() === 'patients' || kind() === 'specialties') {
+  <p class="api-scope-note patient-local-note">{{ kind() === 'patients'
+    ? 'Les fiches affichées sont des exemples fictifs. Les changements restent dans ce navigateur ; MS3 ne fournit pas encore d’API Patients.'
+    : 'Les spécialités sont enregistrées dans ce navigateur ; MS3 ne fournit pas encore d’API d’écriture pour ce catalogue.' }}</p>
+}
+@if (!editable()) {
+  <p class="management-capability-note">{{ liveMode() !== 'live' ? 'Connexion MS3 requise pour gérer cette rubrique.' : 'Cette rubrique ne propose pas encore d’API d’écriture dans MS3.' }}</p>
+}
+<section class="panel list-panel">
+  <div class="filters">
+    <label class="search-field"><mc-icon name="search"/><input aria-label="Rechercher" placeholder="Rechercher…" [ngModel]="search()" (ngModelChange)="search.set($event); page.set(0)"/></label>
+    @if (kind() === 'patients' || kind() === 'doctors' || kind() === 'specialties') {
+      <select aria-label="Filtrer par état" [ngModel]="status()" (ngModelChange)="status.set($event); page.set(0)">
+        <option value="ALL">Tous les états</option><option value="true">Actifs</option><option value="false">Inactifs</option>
+      </select>
+    }
+    @if (kind() === 'payments') {
+      <select aria-label="Statut du paiement" [ngModel]="status()" (ngModelChange)="status.set($event); page.set(0)">
+        <option value="ALL">Tous les statuts</option><option value="EN_ATTENTE">En attente</option>
+        <option value="PAYE">Payé</option><option value="ECHOUE">Échoué</option><option value="REMBOURSE">Remboursé</option>
+      </select>
+    }
+    @if (kind() === 'doctors') {
+      <select aria-label="Filtrer par spécialité" [ngModel]="specialtyFilter()" (ngModelChange)="specialtyFilter.set($event); page.set(0)">
+        <option value="">Toutes les spécialités</option>
+        @for (specialty of definition().fields[2].options; track specialty.value) { <option [value]="specialty.value">{{ specialty.label }}</option> }
+      </select>
+    }
+    @if (kind() === 'slots') {
+      <select aria-label="Médecin" [ngModel]="doctorFilter()" (ngModelChange)="doctorFilter.set(+$event); page.set(0)">
+        <option [ngValue]="0">Tous les médecins</option>
+        @for (d of doctors(); track d.id) { <option [ngValue]="d.id">{{ d.nom }}</option> }
+      </select>
+    }
+    @if (kind() === 'slots') {
+      <input type="date" aria-label="Filtrer par date" [ngModel]="date()" (ngModelChange)="date.set($event); page.set(0)"/>
+    }
+    @if (kind() === 'payments') {
+      <select aria-label="Filtrer par patient" [ngModel]="paymentPatient()" (ngModelChange)="paymentPatient.set($event); page.set(0)">
+        <option value="">Tous les patients</option>
+        @for (patient of patientsList(); track patient.id) { <option [value]="patient.id">{{ patient.nom }}</option> }
+      </select>
+      <input type="date" aria-label="Date de début" [ngModel]="from()" (ngModelChange)="from.set($event); page.set(0)"/>
+      <input type="date" aria-label="Date de fin" [ngModel]="to()" (ngModelChange)="to.set($event); page.set(0)"/>
+    }
+    <button class="secondary" (click)="ascending.set(!ascending())">Tri {{ ascending() ? 'croissant' : 'décroissant' }}</button>
+  </div>
+  @for (row of rows(); track row['id']) {
+    <div class="simple-row management-row">
+      <span class="metric-icon mint"><mc-icon [name]="kind() === 'slots' ? 'clock' : kind() === 'payments' ? 'layers' : 'list'"/></span>
+      <div class="row-copy"><strong>{{ title(row) }}</strong>
+        <span>
+          @switch (kind()) {
+            @case ('patients') { {{ value(row, 'email') }} · {{ value(row, 'actif') }} }
+            @case ('doctors') {
+              {{ value(row, 'specialite') }} · {{ value(row, 'ville') }}
+              @if (liveMode() !== 'live') { · {{ value(row, 'actif') }} }
+            }
+            @case ('specialties') { {{ value(row, 'actif') }} }
+            @case ('slots') { {{ value(row, 'medecinId') }} · {{ value(row, 'fin') }} }
+            @case ('payments') { {{ value(row, 'montant') }} {{ value(row, 'devise') }} · {{ value(row, 'statut') }} }
+          }
+        </span>
+      </div>
+      <div class="row-actions">
+        @if (kind() === 'slots' && !absenceMode() && row['disponible']) {
+          <button class="text-button" (click)="bookSlot.emit(+value(row, 'id'))">Réserver</button>
+        }
+        <button class="text-button" (click)="open('detail', row)">Détails</button>
+        @if (kind() !== 'payments') {
+          @if (editable()) {
+            <button class="text-button" (click)="open('edit', row)">Modifier</button>
+            <button class="text-button" (click)="open('delete', row)">Supprimer</button>
+          }
+        }
+        @if (kind() === 'doctors') {
+          <button class="text-button" (click)="doctorSlots.emit(+value(row, 'id'))">Horaires</button>
+        }
+      </div>
+    </div>
+  } @empty { <div class="empty">Aucun résultat pour ces filtres.</div> }
+  <div class="pagination">
+    <button class="secondary" [disabled]="currentPage() === 0" (click)="page.set(currentPage() - 1)">Précédent</button>
+    <span>Page {{ currentPage() + 1 }} sur {{ pages() }} · {{ filtered().length }} résultats</span>
+    <button class="secondary" [disabled]="currentPage() + 1 >= pages()" (click)="page.set(currentPage() + 1)">Suivant</button>
+  </div>
+</section>
+@if (modal(); as current) {
+  <div class="overlay" animate.leave="dialog-leave" (click)="close()">
+    <section class="dialog" mcDialogFocus (dialogDismiss)="close()" role="dialog" aria-modal="true" aria-labelledby="management-title" (click)="$event.stopPropagation()">
+      <button class="dialog-close icon-button" aria-label="Fermer" (click)="close()"><mc-icon name="close"/></button>
+      <div class="overline">{{ definition().title }} · MS3</div>
+      @if (current === 'edit') {
+        <h2 id="management-title">{{ selected() ? 'Modifier' : 'Ajouter' }}</h2>
+        <form [formGroup]="form" (ngSubmit)="save()">
+          @for (field of definition().fields; track field.key) {
+            <label>{{ field.label }}
+              @if (field.type === 'select') {
+                <select [formControlName]="field.key">
+                  <option value="">Choisir</option>
+                  @for (option of field.options; track option.value) { <option [value]="option.value">{{ option.label }}</option> }
+                </select>
+              } @else { <input [type]="field.type ?? 'text'" [formControlName]="field.key"
+                [min]="field.key === 'debut' && kind() === 'slots' ? minDateTime() : null"
+                (blur)="fieldBlur(field.key)"/> }
+            </label>
+          }
+          @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
+          <button class="primary full" type="submit">Enregistrer</button>
+        </form>
+      } @else if (current === 'detail') {
+        <h2 id="management-title">Détails</h2>
+        @if (selected(); as row) {
+          <div class="details">
+            @for (field of definition().fields; track field.key) {
+              <span><strong>{{ field.label }}</strong> · {{ value(row, field.key) }}</span>
+            }
+          </div>
+          @if (kind() === 'patients') {
+            <h3>Historique des rendez-vous</h3>
+            @for (a of history(); track a.id) { <p>{{ a.nomMedecin }} · {{ a.debut }} · {{ a.statut }}</p> }
+            @empty { <p>Aucun rendez-vous.</p> }
+          }
+          @if (kind() === 'payments') { <p class="hint">Le remboursement est présenté à titre informatif. L’exécution nécessite un service de paiement.</p> }
+          @if (editable()) { <button class="primary full" (click)="open('edit', row)">Modifier</button> }
+        }
+      } @else {
+        <h2 id="management-title">Confirmer l’action</h2>
+        <p>{{ kind() === 'patients' ? 'Supprimer cette fiche patient de ce navigateur ?' : kind() === 'specialties' ? 'Supprimer cette spécialité de ce navigateur ?' : 'Supprimer cet élément de MS3 ?' }}</p>
+        @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
+        <button class="danger-button full" (click)="remove()">Confirmer</button>
+        <button class="secondary full" (click)="close()">Annuler</button>
+      }
+    </section>
+  </div>
+}

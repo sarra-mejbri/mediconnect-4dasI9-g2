@@ -1,0 +1,326 @@
+<section class="intake-head">
+  <div>
+    <div class="intake-kicker"><mc-icon name="spark" /> MEDICONNECT AI · PRÉ-ORIENTATION</div>
+    <h1>Préparer ma consultation</h1>
+    <p>Décrivez ce que vous ressentez, puis trouvez un médecin et un créneau disponibles.</p>
+  </div>
+</section>
+
+<div class="intake-progress" aria-label="Progression">
+  <span [class.current]="stage() === 'form'" [class.done]="stage() !== 'form'">1 · Symptômes</span>
+  <i></i
+  ><span
+    [class.current]="stage() === 'analysis' || stage() === 'urgent'"
+    [class.done]="stage() === 'matching' || stage() === 'confirmed'"
+    >2 · Analyse</span
+  >
+  <i></i
+  ><span [class.current]="stage() === 'matching'" [class.done]="stage() === 'confirmed'"
+    >3 · Rendez-vous</span
+  >
+  <i></i><span [class.current]="stage() === 'confirmed'">4 · Confirmation</span>
+</div>
+
+<div class="intake-columns">
+  <section class="intake-card" aria-live="polite">
+    @if (stage() === 'form') {
+      <div
+        class="intake-stage-body"
+        [class.reverse]="direction() === 'back'"
+        animate.enter="intake-stage-enter"
+      >
+        <div class="intake-step">ÉTAPE 1 · VOTRE SITUATION</div>
+        <h2>Que ressentez-vous actuellement ?</h2>
+        <p class="intake-copy">
+          Décrivez vos symptômes avec vos mots. Vous pourrez préciser la durée et l’intensité.
+        </p>
+        <label class="intake-label" for="symptom-description">Symptômes</label>
+        <textarea
+          id="symptom-description"
+          rows="4"
+          maxlength="1200"
+          [value]="description()"
+          (input)="description.set($any($event.target).value)"
+          placeholder="Ex. J’ai des maux de tête et de la fièvre depuis deux jours."
+        ></textarea>
+        <div class="symptom-hints" aria-label="Exemples à ajouter">
+          @for (hint of ['Maux de tête', 'Fièvre', 'Toux', 'Fatigue', 'Douleur']; track hint) {
+            <button
+              type="button"
+              class="hint-chip"
+              (click)="
+                description.set(
+                  (description().trim() ? description().trim() + ', ' : '') + hint.toLowerCase()
+                )
+              "
+            >
+              + {{ hint }}
+            </button>
+          }
+        </div>
+        <div class="intake-fields">
+          <label class="intake-label"
+            >Depuis combien de temps ?
+            <input
+              type="text"
+              maxlength="80"
+              [value]="duration()"
+              (input)="duration.set($any($event.target).value)"
+              placeholder="Ex. 2 jours"
+            />
+          </label>
+          <label class="intake-label"
+            >Intensité ressentie
+            <select [value]="intensity()" (change)="intensity.set($any($event.target).value)">
+              <option value="legere">Légère</option>
+              <option value="moderee">Modérée</option>
+              <option value="intense">Intense</option>
+            </select>
+          </label>
+        </div>
+        <label class="intake-label"
+          >Autres informations (facultatif)
+          <textarea
+            rows="2"
+            maxlength="800"
+            [value]="details()"
+            (input)="details.set($any($event.target).value)"
+            placeholder="Traitement en cours, contexte ou autre précision"
+          ></textarea>
+        </label>
+        <fieldset class="warning-question">
+          <legend>Avez-vous un signe d’alerte important ?</legend>
+          <p>
+            Par exemple une douleur thoracique, une difficulté importante à respirer ou une perte de
+            connaissance.
+          </p>
+          <div class="answer-row">
+            <button
+              type="button"
+              [class.selected]="urgency() === 'no'"
+              [attr.aria-pressed]="urgency() === 'no'"
+              (click)="urgency.set('no')"
+            >
+              Non
+            </button>
+            <button
+              type="button"
+              [class.selected]="urgency() === 'yes'"
+              [attr.aria-pressed]="urgency() === 'yes'"
+              (click)="urgency.set('yes')"
+            >
+              Oui
+            </button>
+            <button
+              type="button"
+              [class.selected]="urgency() === 'unsure'"
+              [attr.aria-pressed]="urgency() === 'unsure'"
+              (click)="urgency.set('unsure')"
+            >
+              Je ne sais pas
+            </button>
+          </div>
+        </fieldset>
+        <button
+          class="intake-primary"
+          type="button"
+          [disabled]="!canAnalyze()"
+          (click)="analyze()"
+        >
+          Analyser et continuer <mc-icon name="arrow" />
+        </button>
+        @if (description().trim().length > 0 && description().trim().length < 3) {
+          <p class="inline-hint">Saisissez au moins un symptôme (3 caractères minimum).</p>
+        }
+      </div>
+    } @else if (stage() === 'urgent') {
+      <div
+        class="intake-stage-body"
+        [class.reverse]="direction() === 'back'"
+        animate.enter="intake-stage-enter"
+      >
+        <div class="intake-step">ÉTAPE 2 · PRIORITÉ À LA SÉCURITÉ</div>
+        <div class="urgent-banner" role="alert">
+          <div class="urgent-symbol">!</div>
+          <div>
+            <h2>Une aide médicale rapide peut être nécessaire</h2>
+            <p>
+              Votre réponse ou certains mots saisis indiquent un possible signe d’alerte.
+              L’assistant ne peut pas évaluer une urgence. Ne poursuivez pas vers une réservation si
+              vous avez besoin d’une aide immédiate.
+            </p>
+            <p>En Tunisie, en cas d’urgence médicale, appelez le SAMU au 190.</p>
+            <a class="emergency-link" href="tel:190">Appeler le 190</a>
+          </div>
+        </div>
+        <p class="clinical-note">
+          Aucune conclusion diagnostique n’est produite. Si vous êtes en danger immédiat, contactez
+          les services d’urgence locaux.
+        </p>
+        <button class="intake-secondary" type="button" (click)="returnToForm()">
+          Modifier mes réponses
+        </button>
+      </div>
+    } @else if (stage() === 'analysis') {
+      <div
+        class="intake-stage-body"
+        [class.reverse]="direction() === 'back'"
+        animate.enter="intake-stage-enter"
+      >
+        @if (analysis(); as result) {
+          <div class="intake-step">ÉTAPE 2 · ANALYSE DES INFORMATIONS</div>
+          <div class="analysis-title">
+            <span class="complete-check">✓</span>
+            <div>
+              <h2>{{ result.title }}</h2>
+              <span>Informations organisées pour préparer une consultation</span>
+            </div>
+          </div>
+          <div class="analysis-summary">
+            <div>
+              <span>Symptômes déclarés</span><strong>{{ result.symptoms.join(', ') }}</strong>
+            </div>
+            <div>
+              <span>Durée</span><strong>{{ result.duration }}</strong>
+            </div>
+            <div>
+              <span>Informations complémentaires</span><strong>{{ result.details }}</strong>
+            </div>
+            <div>
+              <span>Orientation proposée</span><strong>{{ result.specialty }}</strong>
+            </div>
+          </div>
+          @if (result.priority) {
+            <div class="priority-note">
+              <strong>À signaler au professionnel :</strong> l’intensité ou l’évolution mentionnée
+              mérite d’être vérifiée.
+            </div>
+          }
+          <p class="clinical-note">
+            Cette analyse locale sert uniquement à organiser vos informations. Elle ne pose aucun
+            diagnostic et ne remplace pas l’avis d’un professionnel. En cas de signe d’alerte,
+            demandez une évaluation urgente.
+          </p>
+          <div class="analysis-actions">
+            <button class="intake-secondary" type="button" (click)="returnToForm()">
+              Modifier mes réponses
+            </button>
+            <button class="intake-primary" type="button" (click)="showDoctors()">
+              Trouver un médecin <mc-icon name="arrow" />
+            </button>
+          </div>
+        }
+      </div>
+    } @else if (stage() === 'matching') {
+      <div
+        class="intake-stage-body"
+        [class.reverse]="direction() === 'back'"
+        animate.enter="intake-stage-enter"
+      >
+        @if (analysis(); as result) {
+          <div class="intake-step">ÉTAPE 3 · MÉDECINS ET CRÉNEAUX</div>
+          <h2>Choisir un médecin</h2>
+          <p class="intake-copy">
+            Orientation : <strong>{{ result.specialty }}</strong>. Les disponibilités ci-dessous
+            proviennent des données MS3 chargées dans l’application.
+          </p>
+          @if (mode() !== 'live') {
+            <div class="empty-match">
+              <mc-icon name="clock" /><strong>Disponibilités MS3 indisponibles</strong
+              ><span
+                >Connectez le backend MS3 pour afficher des médecins et créneaux réels. Aucune
+                disponibilité fictive n’est proposée.</span
+              >
+            </div>
+          } @else if (!specialtyDoctors().length) {
+            <div class="empty-match">
+              <mc-icon name="doctor" /><strong
+                >Aucun médecin trouvé pour {{ result.specialty }}</strong
+              ><span
+                >Vérifiez les spécialités enregistrées dans MS3. Vous pouvez modifier vos réponses
+                ou choisir une autre orientation avec un professionnel.</span
+              >
+            </div>
+          } @else {
+            <div class="doctor-match-list">
+              @for (doctor of specialtyDoctors(); track doctor.id) {
+                <article class="doctor-match">
+                  <div class="doctor-match-heading">
+                    <span class="doctor-avatar">{{
+                      doctor.nom.replace('Dr ', '').slice(0, 2).toUpperCase()
+                    }}</span>
+                    <div>
+                      <h3>{{ doctor.nom }}</h3>
+                      <p>{{ doctor.specialite }} · {{ doctor.ville }}</p>
+                    </div>
+                    <span class="availability-pill">MS3</span>
+                  </div>
+                  @if (slotsForDoctor(doctor.id).length) {
+                    <div class="slot-options">
+                      @for (slot of slotsForDoctor(doctor.id).slice(0, 3); track slot.id) {
+                        <button type="button" class="slot-option" (click)="chooseSlot(slot)">
+                          <span>Prochain créneau</span><strong>{{ date(slot.debut) }}</strong
+                          ><small>Choisir ce créneau →</small>
+                        </button>
+                      }
+                    </div>
+                  } @else {
+                    <p class="no-slot">Aucun créneau futur disponible pour le moment.</p>
+                  }
+                </article>
+              }
+            </div>
+          }
+          <button class="intake-secondary" type="button" (click)="returnToAnalysis()">
+            Retour à l’analyse
+          </button>
+        }
+      </div>
+    } @else if (stage() === 'confirmed') {
+      <div
+        class="intake-stage-body"
+        [class.reverse]="direction() === 'back'"
+        animate.enter="intake-stage-enter"
+      >
+        @if (bookingResult(); as appointment) {
+          <div class="confirmed-state">
+            <div class="confirmed-mark">✓</div>
+            <div class="intake-step">ÉTAPE 4 · CONFIRMATION</div>
+            <h2>Rendez-vous réservé !</h2>
+            <p>Votre réservation est enregistrée dans MediConnect.</p>
+            <div class="confirmed-details">
+              <strong>{{ appointment.nomMedecin }}</strong><span>{{ date(appointment.debut) }}</span
+              ><span>{{ appointment.motif }}</span
+              ><span>Statut : {{ appointment.statut }}</span>
+            </div>
+            <button class="intake-primary" type="button" (click)="restartFlow()">
+              Nouvelle analyse <mc-icon name="arrow" />
+            </button>
+          </div>
+        }
+      </div>
+    }
+  </section>
+
+  <aside class="intake-aside">
+    <div class="aside-icon"><mc-icon name="shield" /></div>
+    <h2>Votre santé, avec prudence</h2>
+    <p>
+      L’assistant classe les informations pour préparer un échange. Il ne donne pas de diagnostic ni
+      de traitement.
+    </p>
+    <div class="privacy-note">
+      <mc-icon name="lock" /><span
+        >Votre description et la durée sont ajoutées au motif uniquement si vous confirmez la
+        réservation.</span
+      >
+    </div>
+    <div class="aside-divider"></div>
+    <strong>Le parcours</strong>
+    <ol>
+      <li>Décrire les symptômes</li>
+      <li>Relire l’orientation indicative</li>
+      <li>Choisir un créneau MS3 disponible</li>
+    </ol>
+  </aside>
+</div>

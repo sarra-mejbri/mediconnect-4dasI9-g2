@@ -1,0 +1,54 @@
+<div class="mail-composer">
+  <div class="overline">ENVOI DIRECT</div>
+  <h2>Envoyer un e-mail</h2>
+  <p class="feature-description">Choisissez un médecin, un patient ou saisissez une adresse personnelle pour un test.</p>
+  @if (service() === 'unconfigured' || service() === 'offline') {
+    <div class="mail-status" role="status">
+      {{ service() === 'unconfigured' ? 'Ajoutez votre clé RESEND_API_KEY dans Frontend/ms3-rendez-vous/.env.mail.local, puis redémarrez npm start pour activer l’envoi.' : 'Le service e-mail local est indisponible. Relancez npm start.' }}
+      <button type="button" class="text-button" (click)="checkService()">Vérifier</button>
+    </div>
+  }
+  <form [formGroup]="form" (ngSubmit)="send()">
+    <label class="field-label">Type de destinataire
+      <select [value]="role()" (change)="changeRole($event)">
+        <option value="free">Adresse libre / test</option>
+        <option value="patient">Patient</option>
+        <option value="doctor">Médecin</option>
+      </select>
+    </label>
+    @if (role() !== 'free') {
+      <label class="field-label">Destinataire
+        <select [value]="person()" (change)="selectPerson($event)">
+          <option value="">Choisir</option>
+          @if (role() === 'patient') {
+            @for (p of data.patients.items(); track p.id) { <option [value]="p.id">{{ p.nom }}</option> }
+          } @else {
+            @for (d of data.medecins.items(); track d.id) { <option [value]="d.id">{{ d.nom }}</option> }
+          }
+        </select>
+      </label>
+    }
+    <label class="field-label">Adresse e-mail
+      <input type="email" formControlName="to" maxlength="254" placeholder="nom@gmail.com ou nom@esprit.tn" autocomplete="email"/>
+    </label>
+    @if (form.controls.to.touched && form.controls.to.invalid) {
+      <p class="form-error">Saisissez une adresse valide en @gmail.com ou @esprit.tn.</p>
+    }
+    @if (role() !== 'free') {
+      <button type="button" class="secondary" [disabled]="!person() || form.controls.to.invalid" (click)="saveAddress()">Enregistrer l’adresse</button>
+    }
+    <label class="field-label">Objet
+      <input formControlName="subject" maxlength="160"/>
+    </label>
+    <label class="field-label">Message
+      <textarea formControlName="text" rows="4" maxlength="5000"></textarea>
+    </label>
+    @if (form.controls.subject.touched && (form.controls.subject.invalid || form.controls.text.invalid)) {
+      <p class="form-error">Complétez l’objet et le message.</p>
+    }
+    <button class="primary" type="submit" [disabled]="busy() || form.invalid">
+      {{ busy() ? 'Envoi en cours…' : 'Envoyer le message' }}
+    </button>
+    @if (feedback()) { <p [class.form-error]="failed()" role="status">{{ feedback() }}</p> }
+  </form>
+</div>

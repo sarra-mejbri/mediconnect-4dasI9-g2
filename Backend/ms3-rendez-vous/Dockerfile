@@ -1,3 +1,4 @@
+# Image de MS3 rendez-vous
 # Image de ms3-rendez-vous (format de l'atelier Docker)
 FROM eclipse-temurin:17
 EXPOSE 8083
