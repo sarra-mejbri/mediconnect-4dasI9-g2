@@ -8,6 +8,8 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 
 import java.net.URI;
 import java.util.LinkedHashMap;
@@ -29,9 +31,12 @@ public class GlobalExceptionHandler {
         return problem(HttpStatus.CONFLICT, detail, request);
     }
 
-    @ExceptionHandler({IllegalArgumentException.class, MissingServletRequestParameterException.class})
+    @ExceptionHandler({IllegalArgumentException.class, MissingServletRequestParameterException.class,
+            MethodArgumentTypeMismatchException.class, HttpMessageNotReadableException.class})
     ProblemDetail badRequest(Exception exception, HttpServletRequest request) {
-        return problem(HttpStatus.BAD_REQUEST, exception.getMessage(), request);
+        String detail = exception instanceof HttpMessageNotReadableException
+                ? "Corps JSON invalide" : exception.getMessage();
+        return problem(HttpStatus.BAD_REQUEST, detail, request);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

@@ -4,6 +4,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
+import org.springframework.context.ApplicationEventPublisher;
+import tn.esprit.gardes.integration.CommunicationGardes;
+import tn.esprit.gardes.integration.Partenaires;
 import org.mockito.junit.jupiter.MockitoExtension;
 import tn.esprit.gardes.dto.GardeRequest;
 import tn.esprit.gardes.dto.GardeResponse;
@@ -30,17 +33,25 @@ class GardeServiceTest {
     private ZoneService zoneService;
 
     private GardeService service;
+    @Mock
+    private Partenaires partenaires;
+    @Mock
+    private CommunicationGardes communication;
+    @Mock
+    private ApplicationEventPublisher events;
     private Zone zone;
 
     @BeforeEach
     void setUp() {
-        service = new GardeService(repository, zoneService);
+        service = new GardeService(repository, zoneService, new RechercheGardes(repository, partenaires),
+                communication, events);
         zone = Zone.builder().id(1L).nom("Centre-ville").ville("Tunis")
                 .latitude(36.8065).longitude(10.1815).build();
     }
 
     @Test
     void createReturnsTheSavedShift() {
+        when(partenaires.pharmacie(25L)).thenReturn(new Partenaires.Pharmacie(25L, "Pharmacie", null, null, null));
         GardeRequest request = validRequest();
         when(zoneService.findById(1L)).thenReturn(zone);
         when(repository.save(any(Garde.class))).thenAnswer(invocation -> {

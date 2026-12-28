@@ -76,10 +76,41 @@ Exemple de creation d'une garde :
 | Appel direct | `http://localhost:8081/api/zones` |
 | Appel via Gateway | `http://localhost:8080/api/zones` |
 
+## Validation 2
+
+Les routes métier exigent un jeton Keycloak. Dans Swagger, utiliser **Authorize** avec le JWT.
+Les rôles proviennent de `resource_access.mediconnect-gateway.roles`.
+Les cinq rôles peuvent consulter. ADMIN gère zones et urgences. ADMIN et PHARMACIEN
+peuvent créer, modifier et supprimer une garde. Les erreurs sont au format Problem Details.
+
+La création d'une garde publie `GardePlanifiee` sur `gardePlanifiee.ms7` après validation
+de la transaction. Si RabbitMQ est indisponible, la garde reste enregistrée et l'échec
+est journalisé. Le consommateur `stockFaible.ms5` conserve les alertes par identifiant
+d'événement. `stockFaible` vaut true pendant 24 h à partir de la date du message.
+
+MS5 transmet le jeton à MS1 et MS6. Les gardes incluent les coordonnées de la pharmacie
+(`nomPharmacie` vaut « indisponible » en cas d'échec). La recherche d'urgences inclut
+`chambresDisponibles`, total de MS6, ou null si MS6 est inaccessible. Ce nombre ne
+mesure pas la capacité d'un hôpital particulier.
+
+Pour la démonstration, démarrer aussi Keycloak, RabbitMQ, MS1 et MS6. Les paramètres
+`RABBITMQ_HOST` et `KEYCLOAK_JWK_URI` sont définis dans Docker Compose. Pour les données
+de test, rechercher Centre-ville le 2026-12-05. Les pharmacies sont celles de MS1.
+
+## Valeur ajoutée I5 — Traçage distribué avec Zipkin
+
+Micrometer Tracing et Brave transmettent le contexte W3C entre la Gateway, MS5 et MS1.
+En démo, toutes les requêtes sont échantillonnées. Les variables `TRACING_PROBABILITY` et
+`ZIPKIN_ENDPOINT` définissent le taux et l'adresse du collecteur.
+
+1. Reconstruire les JAR de gateway, MS1 et MS5 puis démarrer le projet avec Compose.
+2. Sur [Gardes](http://localhost:4200/gardes), choisir Centre-ville et le 05/12/2026.
+3. Dans [Zipkin](http://localhost:9411/zipkin/), sélectionner `ms5-gardes` puis lancer
+   la recherche. Ouvrir la trace de `GET /api/on-call/pharmacies`.
+4. Montrer l'identifiant commun et les durées de Gateway, MS5 et MS1. MS5 appelle
+   `GET /api/pharmacies/get/1` pour les coordonnées. Les durées imbriquées se recouvrent.
+
 ## Tests
 
-Depuis `Backend/ms5-gardes` :
-
-```bash
-mvn test
-```
+Depuis `Backend/ms5-gardes`, exécuter `mvn test`. Les tests utilisent H2 et des
+simulations des services externes.

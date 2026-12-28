@@ -1,5 +1,7 @@
 package tn.esprit.gardes.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -28,6 +30,7 @@ public class ServiceUrgenceController {
 
     private final ServiceUrgenceService service;
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping
     public ResponseEntity<ServiceUrgenceResponse> create(@Valid @RequestBody ServiceUrgenceRequest request) {
         ServiceUrgenceResponse saved = service.create(request);
@@ -46,12 +49,14 @@ public class ServiceUrgenceController {
         return service.findById(id);
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/{id}")
     public ServiceUrgenceResponse update(@PathVariable Long id,
                                          @Valid @RequestBody ServiceUrgenceRequest request) {
         return service.update(id, request);
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         service.delete(id);

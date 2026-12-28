@@ -10,6 +10,10 @@ export class Zone {
 export class Garde {
   id: number;
   pharmacieId: number;
+  nomPharmacie: string;
+  adressePharmacie: string | null;
+  telephonePharmacie: string | null;
+  stockFaible: boolean;
   date: string;
   heureDebut: string;
   heureFin: string;
@@ -31,4 +35,5 @@ export class ServiceUrgence {
   zone: string;
   ville: string;
   distanceKm: number | null;
+  chambresDisponibles: number | null;
 }

@@ -29,6 +29,9 @@
       </button>
     }
   </div>
+  @if (urgences()[0]?.chambresDisponibles != null) {
+    <div class="small mb-2">Chambres disponibles dans MS6 (total) : {{ urgences()[0].chambresDisponibles }}</div>
+  }
   @for (u of urgences(); track u.id; let i = $index) {
     <div class="ligne d-flex align-items-center gap-3 flex-wrap" [style.animation-delay.ms]="i * 50">
       <div class="flex-grow-1">
@@ -72,7 +75,16 @@
           <span class="mois">{{ g.date | date: 'MMM' }}</span>
         </div>
         <div>
-          <div class="fw-semibold">{{ nomPharmacie(g.pharmacieId) }}</div>
+          <div class="fw-semibold">{{ g.nomPharmacie || ('Pharmacie #' + g.pharmacieId) }}</div>
+          @if (g.stockFaible) {
+            <span class="badge text-bg-warning">Stock faible</span>
+          }
+          @if (g.adressePharmacie) {
+            <div class="small">{{ g.adressePharmacie }}</div>
+          }
+          @if (g.telephonePharmacie) {
+            <a class="small" [href]="'tel:' + g.telephonePharmacie">{{ g.telephonePharmacie }}</a>
+          }
           <div class="texte-doux small"><i class="bi bi-geo-alt"></i> {{ g.zone }}, {{ g.ville }}</div>
           <div class="small mt-1"><i class="bi bi-clock"></i> {{ g.heureDebut.substring(0, 5) }} – {{ g.heureFin.substring(0, 5) }}</div>
         </div>

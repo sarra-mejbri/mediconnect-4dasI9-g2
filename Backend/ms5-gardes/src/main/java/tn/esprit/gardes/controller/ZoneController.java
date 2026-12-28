@@ -1,5 +1,7 @@
 package tn.esprit.gardes.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -29,6 +31,7 @@ public class ZoneController {
     private final ZoneService service;
 
     @Operation(summary = "Creer une zone")
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping
     public ResponseEntity<Zone> create(@Valid @RequestBody Zone zone) {
         Zone saved = service.create(zone);
@@ -47,11 +50,13 @@ public class ZoneController {
         return service.findById(id);
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/{id}")
     public Zone update(@PathVariable Long id, @Valid @RequestBody Zone zone) {
         return service.update(id, zone);
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         service.delete(id);

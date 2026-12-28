@@ -118,6 +118,7 @@ services:
       - keycloak
     environment:
       <<: *eureka
+      ZIPKIN_ENDPOINT: http://zipkin:9411/api/v2/spans
       # le token est verifie avec les cles lues dans le conteneur keycloak
       KEYCLOAK_JWK_URI: http://keycloak:8080/realms/mediconnect/protocol/openid-connect/certs
 
@@ -135,6 +136,7 @@ services:
       config-server: { condition: service_started }
     environment:
       <<: *spring
+      ZIPKIN_ENDPOINT: http://zipkin:9411/api/v2/spans
       MS1_DB_URL: jdbc:mysql://mysql:3306/mediconnect_ms1?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
       RABBITMQ_HOST: rabbitmq
       KEYCLOAK_JWK_URI: http://keycloak:8080/realms/mediconnect/protocol/openid-connect/certs
@@ -193,6 +195,11 @@ services:
       KEYCLOAK_JWK_URI: http://keycloak:8080/realms/mediconnect/protocol/openid-connect/certs
       TZ: Africa/Tunis                   # heures des prises et rappels a l'heure locale
 
+  zipkin:
+    image: openzipkin/zipkin:3.5.1
+    ports:
+      - "127.0.0.1:9411:9411"
+
   ms5-gardes:
     build: ./Backend/ms5-gardes
     image: sarra101/mediconnect-ms5:1.0
@@ -206,6 +213,9 @@ services:
     environment:
       <<: *spring
       MS5_DB_URL: jdbc:postgresql://postgres:5432/ms5_gardes
+      ZIPKIN_ENDPOINT: http://zipkin:9411/api/v2/spans
+      RABBITMQ_HOST: rabbitmq
+      KEYCLOAK_JWK_URI: http://keycloak:8080/realms/mediconnect/protocol/openid-connect/certs
 
   ms6-hospitalisation:
     build: ./Backend/ms6-hospitalisation
