@@ -20,6 +20,15 @@
 .form-select {
   padding-right: 2.25rem;
 }
+/* Formulaire de sortie : type + observation sur une ligne, creneau + bouton sur la suivante */
+.observation {
+  flex: 1 1 0;
+  min-width: 8rem;
+}
+.creneau-suivi {
+  flex: 1 1 60%;
+  min-width: 0;
+}
 .actuelle {
   background: #eaf3de;
   color: #27500a;

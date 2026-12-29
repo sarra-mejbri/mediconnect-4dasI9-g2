@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { Admission, AlerteHospitalisation, Chambre, Sejour, Sortie } from '../models/hospitalisation';
+import { Admission, AlerteHospitalisation, Chambre, ChambreSaisie, Sejour, Sortie } from '../models/hospitalisation';
 
 // MS6 via la Gateway
 @Injectable({
@@ -37,6 +37,19 @@ export class HospitalisationService {
     return this.http.get<Chambre[]>('/api/rooms/available');
   }
 
+  // Admin seulement
+  creerChambre(chambre: ChambreSaisie): Observable<Chambre> {
+    return this.http.post<Chambre>('/api/rooms', chambre);
+  }
+
+  modifierChambre(id: number, chambre: ChambreSaisie): Observable<Chambre> {
+    return this.http.put<Chambre>(`/api/rooms/${id}`, chambre);
+  }
+
+  supprimerChambre(id: number): Observable<void> {
+    return this.http.delete<void>(`/api/rooms/${id}`);
+  }
+
   getSejours(admissionId: number): Observable<Sejour[]> {
     return this.http.get<Sejour[]>(`/api/admissions/${admissionId}/stays`);
   }
@@ -51,5 +64,9 @@ export class HospitalisationService {
 
   enregistrerSortie(admissionId: number, sortie: Sortie): Observable<Sortie> {
     return this.http.post<Sortie>(`/api/admissions/${admissionId}/discharge`, sortie);
+  }
+
+  modifierSortie(admissionId: number, sortie: Sortie): Observable<Sortie> {
+    return this.http.put<Sortie>(`/api/admissions/${admissionId}/discharge`, sortie);
   }
 }
